@@ -1,0 +1,32 @@
+[package]
+name = "nagiwrap-dbgen"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "UNLICENSED"
+publish = false
+description = "Nagiwrap vulnerability DB generator (distribution side only; never installed by users)"
+
+# Not a workspace member of the product: the product never depends on this
+# crate, and this crate's dependencies are never linked into the product.
+[workspace]
+
+[dependencies]
+# The product library: the DB is checked with the same code the product
+# uses (`dbdoc::parse`, `dbsig::verify`). The dependency only goes this way.
+nagiwrap = { path = "../.." }
+base64 = { version = "0.23.1", default-features = false, features = ["alloc"] }
+blake2 = { version = "0.11.0", default-features = false }
+ed25519-dalek = { version = "3.0.0", default-features = false }
+rustls = { version = "0.23.48", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+serde_json = "1.0.154"
+sha2 = { version = "0.11.3", default-features = false }
+ureq = { version = "3.6.0", default-features = false, features = ["rustls-no-provider"] }
+
+[dev-dependencies]
+rcgen = { version = "0.14.11", default-features = false, features = ["crypto", "ring", "pem"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+strip = true

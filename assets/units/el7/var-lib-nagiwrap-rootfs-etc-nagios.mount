@@ -1,0 +1,10 @@
+# Nagiwrap EL7 view root (Phase 4-2-EL7): cgi.cfg and nagios.cfg, read as they are (directory bind: an edit by rename is seen at once).
+# Installed and removed by `nagiwrap apply` / `uninstall` (change ledger). systemd 219.
+# private: a mount made on top of this one never propagates to the host path (the host / is shared).
+[Unit]
+Description=Nagiwrap EL7 view root: /etc/nagios
+
+[Mount]
+What=/etc/nagios
+Where=/var/lib/nagiwrap/rootfs/etc/nagios
+Options=bind,ro,private,nosuid,nodev,noexec

@@ -1,0 +1,16 @@
+# Installed by `nagiwrap apply` (Phase 4-2) from the reviewed Phase 3 unit.
+# Managed by the change ledger: `nagiwrap rollback` / `nagiwrap uninstall`
+# handle it. A local edit is reported as drift.
+[Unit]
+Description=Nagiwrap TLS generation stage
+Before=nagiwrap-web.service
+PartOf=nagiwrap-web.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/nagiwrap/nagiwrap __tls-stage --config /etc/nagiwrap/web.conf
+# No network is needed: the stage reads local files only.
+PrivateNetwork=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+UMask=0077

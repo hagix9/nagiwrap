@@ -1,0 +1,10 @@
+# Nagiwrap EL7 view root (Phase 4-2-EL7): the local time zone (times in the CGI pages).
+# Installed and removed by `nagiwrap apply` / `uninstall` (change ledger). systemd 219.
+# private: a mount made on top of this one never propagates to the host path (the host / is shared).
+[Unit]
+Description=Nagiwrap EL7 view root: /etc/localtime
+
+[Mount]
+What=/etc/localtime
+Where=/var/lib/nagiwrap/rootfs/etc/localtime
+Options=bind,ro,private,nosuid,nodev,noexec

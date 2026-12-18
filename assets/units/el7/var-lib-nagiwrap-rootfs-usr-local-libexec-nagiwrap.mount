@@ -1,0 +1,10 @@
+# Nagiwrap EL7 view root (Phase 4-2-EL7): the product binary at its host path (systemd 219 checks ExecStart= on the host).
+# Installed and removed by `nagiwrap apply` / `uninstall` (change ledger). systemd 219.
+# private: a mount made on top of this one never propagates to the host path (the host / is shared).
+[Unit]
+Description=Nagiwrap EL7 view root: /usr/local/libexec/nagiwrap
+
+[Mount]
+What=/usr/local/libexec/nagiwrap
+Where=/var/lib/nagiwrap/rootfs/usr/local/libexec/nagiwrap
+Options=bind,ro,private,nosuid,nodev

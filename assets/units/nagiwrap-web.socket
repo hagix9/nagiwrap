@@ -1,0 +1,37 @@
+# Installed by `nagiwrap apply` (Phase 4-2) from the reviewed Phase 3 unit.
+# Managed by the change ledger: `nagiwrap rollback` / `nagiwrap uninstall`
+# handle it. A local edit is reported as drift.
+[Unit]
+Description=Nagiwrap web listeners
+
+[Socket]
+RemoveOnStop=yes
+ListenStream=443
+# Present only when http_redirect = true (redirect-only, O-P3-07).
+ListenStream=80
+ListenStream=/run/nagiwrap/auth-ipc.sock
+SocketUser=root
+SocketGroup=nagiwrap-auth
+SocketMode=0660
+DirectoryMode=0755
+# Phase 4-2-R3 / R4, Phase 4-3-R2 (P43R1-N01): systemd makes /run/nagiwrap
+# for these sockets; each of the three sockets removes its own socket file
+# when it stops (what RemoveOnStop= does: systemd starts ExecStopPost= before
+# it unlinks the socket's files, so an rmdir right after raced with it, seen
+# on EL9), then tries to remove the directory. Nagiwrap stops this socket
+# first (with the web, the sign-in and the TLS stage: nothing listens on
+# 443/80 from then on) and the other two after, each in a call of its own
+# (systemctl stop returns once its job is done), so the last one finds the
+# directory empty. rmdir removes only an empty directory, so anything a third
+# party put there keeps it. Nagiwrap never removes it.
+ExecStopPost=-/usr/bin/rm -f /run/nagiwrap/auth-ipc.sock
+ExecStopPost=-/usr/bin/rmdir /run/nagiwrap
+Accept=no
+# No NoDelay=: it applies to every listener of the unit and systemd warns
+# "TCP_NODELAY failed" for the auth UNIX socket (seen on Rocky Linux 9 in
+# Phase 3-3). The web sets TCP_NODELAY itself on every accepted TCP
+# connection.
+Service=nagiwrap-web.service
+
+[Install]
+WantedBy=sockets.target

@@ -1,0 +1,10 @@
+# Nagiwrap EL7 view root (Phase 4-2-EL7): the service manager's notification socket (the view's watchdog); a directory bind, never the socket file (systemd re-creates it on re-execution).
+# Installed and removed by `nagiwrap apply` / `uninstall` (change ledger). systemd 219.
+# private: a mount made on top of this one never propagates to the host path (the host / is shared).
+[Unit]
+Description=Nagiwrap EL7 view root: /run/systemd
+
+[Mount]
+What=/run/systemd
+Where=/var/lib/nagiwrap/rootfs/run/systemd
+Options=bind,ro,private,nosuid,nodev,noexec

@@ -1,0 +1,139 @@
+# Installed by `nagiwrap apply` (Phase 4-2) from the reviewed Phase 3 unit.
+# Managed by the change ledger: `nagiwrap rollback` / `nagiwrap uninstall`
+# handle it. A local edit is reported as drift.
+[Unit]
+Description=Nagiwrap CGI view
+Requires=nagiwrap-view.socket
+After=nagiwrap-view.socket
+StartLimitIntervalSec=120s
+StartLimitBurst=60
+
+[Service]
+Type=simple
+# the accepted connection is stdin (the view reads and writes it); the
+# journal must not be the connection: a log line on it would corrupt the
+# protocol (systemd's default StandardError=inherit would send stderr there)
+StandardInput=socket
+StandardOutput=journal
+StandardError=journal
+# Phase 4-4-B-R1 (P44B-B01, Owner approval for EL8 to EL10): the view starts
+# in a PID namespace of its own, as on EL8: ProtectProc=invisible hides the
+# processes of other uids only, and the other views and CGI supervisors run
+# as nagiwrap-view too (they carry the waiting requests' REMOTE_USER and
+# QUERY_STRING). The start (root) unshares the PID namespace; the PID 1 of
+# it makes its own mount namespace (private propagation), mounts a new
+# procfs, keeps the unit's restrictions of the old one, drops the bounding
+# set, groups and ids to nagiwrap-view (primary group nagiwrap-view,
+# supplementary group nagios), checks them in /proc/self/status and runs
+# the view, which installs its own filters. Any failure ends the start (no
+# fallback). Same code as EL8 (design 36).
+ExecStart=/usr/local/libexec/nagiwrap/nagiwrap __view-ns --config /etc/nagiwrap/web.conf
+# Phase 3-4-R3: the CGI serialization lock (view_lock_path, default
+# /var/lib/nagiwrap/view/cgi.lock) must live in a directory apply
+# creates persistently (0750 root:nagiwrap-view; Phase 4-2-R3: apply
+# also creates the two lock files, 0600 nagiwrap-view) — never in a
+# RuntimeDirectory, whose removal between web generations would
+# split the lock across two inodes. Without it the view refuses
+# to start (fail closed) rather than run CGIs unserialized.
+# Read the Nagios state and logs (status.dat, objects.cache, /var/log/nagios).
+# (the ids and groups are set by the start, see ExecStart)
+# --- network: none ---
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+# --- privileges ---
+NoNewPrivileges=yes
+# only what the start needs (the namespaces, the procfs mount, the drop);
+# the start removes all of them, and the view checks that none is left
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_SETUID CAP_SETGID CAP_SETPCAP
+AmbientCapabilities=
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+RestrictNamespaces=pid mnt
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+# seccomp() is in no group: the view installs its own filters (as the web does)
+SystemCallFilter=seccomp
+# the start mounts the new procfs: mount is allowed in addition to
+# @system-service (which has no mount)
+SystemCallFilter=mount
+# @privileged and @mount without the calls the start needs (mount,
+# setresuid, setresgid, setgroups, capset); the view's own filters refuse
+# mount and every namespace call later
+SystemCallFilter=~@resources @swap @reboot @module @raw-io @clock @cpu-emulation @debug @obsolete @chown
+SystemCallFilter=~_sysctl acct bpf chroot fanotify_init nfsservctl open_by_handle_at pivot_root quotactl setdomainname sethostname vhangup umount umount2 setfsuid setreuid setuid
+SystemCallFilter=~fsconfig fsmount fsopen fspick mount_setattr move_mount open_tree
+# --- file system: only what the read-only CGIs need ---
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ReadOnlyPaths=/etc/nagiwrap
+# The Nagios configuration directory as a whole, so rename updates to
+# cgi.cfg/nagios.cfg stay fresh (R3-B03); the inventoried private
+# entries (objects/, passwd, private/) are hidden below, and the view
+# refuses to start on any unexpected entry (design 25).
+ReadOnlyPaths=/etc/nagios
+# the state and the object cache the CGIs read. The directory is
+# bound as a whole so that both in-place rewrites and rename
+# replacements stay fresh (R2-NB02); everything else in it is hidden
+# by InaccessiblePaths below (inventoried on EL8/EL9/EL10: cmd (FIFO
+# dir), checkresults, retention.dat, dead.letter).
+ReadOnlyPaths=/var/spool/nagios
+# The lock directory must stay writable under ProtectSystem=strict
+# (the view creates the lock file there before its filters).
+ReadWritePaths=/var/lib/nagiwrap/view
+# the CGI binaries: the 13 of the allowlist. The directory is bound
+# as a whole so an RPM update's renamed files become visible at once
+# (R2-NB02); the other six CGIs are hidden by InaccessiblePaths below
+# (cmd.cgi, the JSON CGIs, statuswml/statuswrl). A file added by a
+# future Nagios package would appear here; the view still only execs
+# its fixed table of 13, and a compromised CGI exec'ing it gains no
+# privilege (same uid, filters and mount namespace; see design 23).
+# Phase 4-2-EL7-R1 (P42-EL7-B04): the directory is bound to an empty
+# directory apply makes (/var/lib/nagiwrap/view-cgi, the view's
+# nagios_cgi_dir), never to a mount point inside the tmpfs: systemd would
+# have to create that one, and SELinux denies init_t the add_name in the
+# tmpfs (labelled lib_t), so the view could not start under Enforcing.
+# The tmpfs still hides everything of /usr/lib64/nagios (plugins too).
+TemporaryFileSystem=/usr/lib64/nagios
+BindReadOnlyPaths=/usr/lib64/nagios/cgi-bin:/var/lib/nagiwrap/view-cgi
+# the HTML assets the CGIs use, but never the SSI files (they can run commands)
+ReadOnlyPaths=/usr/share/nagios/html
+InaccessiblePaths=-/usr/share/nagios/html/ssi -/usr/bin -/usr/sbin -/usr/libexec -/bin -/sbin -/etc/nagios/private -/etc/nagios/objects -/etc/nagios/passwd -/var/spool/nagios/cmd -/var/spool/nagios/checkresults -/var/spool/nagios/retention.dat -/var/spool/nagios/dead.letter -/var/lib/nagiwrap/view-cgi/cmd.cgi -/var/lib/nagiwrap/view-cgi/statusjson.cgi -/var/lib/nagiwrap/view-cgi/objectjson.cgi -/var/lib/nagiwrap/view-cgi/archivejson.cgi -/var/lib/nagiwrap/view-cgi/statuswml.cgi -/var/lib/nagiwrap/view-cgi/statuswrl.cgi -/home -/root
+# the history and availability reports read the Nagios logs
+ReadOnlyPaths=/var/log/nagios
+UMask=0077
+# --- resources ---
+LimitNOFILE=256
+TasksMax=16
+MemoryMax=512M
+LimitCORE=0
+LimitFSIZE=0
+TimeoutStopSec=5
+KillMode=control-group
+# Phase 4-4-B-R1: the view is the PID 1 of its PID namespace and has no
+# handler for SIGTERM, which therefore does not reach it; the stop's SIGTERM
+# ends the start parent, and the kernel then ends the view with SIGKILL (its
+# parent-death signal). That end is the normal stop, not a failure.
+SuccessExitStatus=SIGKILL
+# One instance serves one connection: it is not restarted (a restarted
+# instance would only get the ended connection again). If it ends, the CGI
+# stays unavailable (503) until the web is restarted: fail closed.
+Restart=no
+# The outer limit of a stopped view (the CGI is in its cgroup): the
+# descriptor is connected before the filters, only WATCHDOG=1 is written.
+NotifyAccess=main
+WatchdogSec=4s
+
+[Install]
+WantedBy=multi-user.target

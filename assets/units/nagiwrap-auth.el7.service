@@ -1,0 +1,48 @@
+# Installed by `nagiwrap apply` (Phase 4-2-EL7) from the reviewed Phase 3
+# EL7 candidate. Managed by the change ledger: `nagiwrap rollback` /
+# `nagiwrap uninstall` handle it. A local edit is reported as drift.
+#
+# EL7 (systemd 219): only directives systemd 219 implements. The
+# authentication process's own seccomp filters and self-check decide
+# whether it starts. The only process that reads the Nagios passwd file
+# (root:apache 0640); the file is never copied, masked or changed. Every
+# mount made here is on a directory (EL7's kernel refuses a rename onto a
+# mount point: htpasswd and editors replace the passwd file by rename).
+[Unit]
+Description=Nagiwrap authentication (EL7)
+Requires=nagiwrap-web.socket
+After=nagiwrap-web.socket
+
+[Service]
+Type=simple
+NotifyAccess=main
+WatchdogSec=4s
+ExecStart=/usr/local/libexec/nagiwrap/nagiwrap __auth --config /etc/nagiwrap/web.conf
+User=nagiwrap-auth
+Group=nagiwrap-auth
+SupplementaryGroups=apache
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ReadOnlyDirectories=/etc/nagiwrap
+InaccessibleDirectories=-/var/spool/nagios -/var/log/nagios -/var/lib/nagios -/usr/lib64/nagios -/var/lib/nagiwrap
+UMask=0077
+LimitNOFILE=64
+MemoryLimit=128M
+LimitCORE=0
+TimeoutStopSec=3
+KillMode=mixed
+Restart=always
+RestartSec=1s
+RestartPreventExitStatus=1 2 SIGSYS
+StartLimitInterval=120s
+StartLimitBurst=60
+
+[Install]
+WantedBy=multi-user.target

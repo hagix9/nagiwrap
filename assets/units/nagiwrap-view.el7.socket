@@ -1,0 +1,40 @@
+# Installed by `nagiwrap apply` (Phase 4-2) from the reviewed Phase 3 unit.
+# Managed by the change ledger: `nagiwrap rollback` / `nagiwrap uninstall`
+# handle it. A local edit is reported as drift.
+[Unit]
+Description=Nagiwrap CGI view socket
+# Phase 4-2-EL7-R1 (EL7): the view root's mounts are up before the socket,
+# and the socket starts only after their flags are set: systemd 219 mounts
+# a bind with util-linux 2.23, which applies ro to a bind mount but not
+# nosuid, nodev and noexec, and a mount below a shared mount is shared.
+# The step (root) first checks every mount below the view root is one of
+# Nagiwrap's mount units (source, parent, kind; never a third party's),
+# remounts each bind with its unit's flags, gives each a peer group of its
+# own (private, then shared: a mount on top never reaches the host path, and
+# a copy in a namespace made later, which systemd makes a slave, receives the
+# unmount), then checks again strictly; a failure leaves the socket stopped
+# (no CGI is served).
+Requires=var-lib-nagiwrap-rootfs-usr-lib64.mount var-lib-nagiwrap-rootfs-usr-lib64-nagios.mount var-lib-nagiwrap-rootfs-lib64.mount var-lib-nagiwrap-rootfs-lib64-nagios.mount var-lib-nagiwrap-rootfs-usr-local-libexec-nagiwrap.mount var-lib-nagiwrap-rootfs-etc-nagios.mount var-lib-nagiwrap-rootfs-etc-nagios-objects.mount var-lib-nagiwrap-rootfs-etc-nagios-private.mount var-lib-nagiwrap-rootfs-etc-nagiwrap.mount var-lib-nagiwrap-rootfs-etc-localtime.mount var-lib-nagiwrap-rootfs-var-spool-nagios.mount var-lib-nagiwrap-rootfs-var-spool-nagios-cmd.mount var-lib-nagiwrap-rootfs-var-spool-nagios-checkresults.mount var-lib-nagiwrap-rootfs-var-log-nagios.mount var-lib-nagiwrap-rootfs-var-lib-nagiwrap-view.mount var-lib-nagiwrap-rootfs-var-lib-nagiwrap-el7.mount var-lib-nagiwrap-rootfs-usr-share-nagios-html.mount var-lib-nagiwrap-rootfs-proc.mount var-lib-nagiwrap-rootfs-run-systemd.mount var-lib-nagiwrap-rootfs-var-lib-nagiwrap-rpmsrc.mount
+After=var-lib-nagiwrap-rootfs-usr-lib64.mount var-lib-nagiwrap-rootfs-usr-lib64-nagios.mount var-lib-nagiwrap-rootfs-lib64.mount var-lib-nagiwrap-rootfs-lib64-nagios.mount var-lib-nagiwrap-rootfs-usr-local-libexec-nagiwrap.mount var-lib-nagiwrap-rootfs-etc-nagios.mount var-lib-nagiwrap-rootfs-etc-nagios-objects.mount var-lib-nagiwrap-rootfs-etc-nagios-private.mount var-lib-nagiwrap-rootfs-etc-nagiwrap.mount var-lib-nagiwrap-rootfs-etc-localtime.mount var-lib-nagiwrap-rootfs-var-spool-nagios.mount var-lib-nagiwrap-rootfs-var-spool-nagios-cmd.mount var-lib-nagiwrap-rootfs-var-spool-nagios-checkresults.mount var-lib-nagiwrap-rootfs-var-log-nagios.mount var-lib-nagiwrap-rootfs-var-lib-nagiwrap-view.mount var-lib-nagiwrap-rootfs-var-lib-nagiwrap-el7.mount var-lib-nagiwrap-rootfs-usr-share-nagios-html.mount var-lib-nagiwrap-rootfs-proc.mount var-lib-nagiwrap-rootfs-run-systemd.mount var-lib-nagiwrap-rootfs-var-lib-nagiwrap-rpmsrc.mount
+
+[Socket]
+ExecStartPre=/usr/local/libexec/nagiwrap/nagiwrap __el7-root-flags
+RemoveOnStop=yes
+ListenStream=/run/nagiwrap/view.sock
+Accept=yes
+SocketUser=root
+SocketGroup=nagiwrap-web
+SocketMode=0660
+DirectoryMode=0755
+# Phase 4-2-R3 / R4, Phase 4-3-R2 (P43R1-N01): systemd makes /run/nagiwrap
+# for these sockets. This socket removes its own socket file when it stops,
+# then tries to remove the directory; Nagiwrap stops the three sockets one
+# after the other, each in a call of its own (Phase 4-2-R4, P42-R3-NB02:
+# stopped together, an rmdir in each socket raced and left the empty
+# directory), the web socket first and nagiwrap-cmd.socket last, which finds
+# it empty. rmdir removes only an empty directory. Nagiwrap never removes it.
+ExecStopPost=-/usr/bin/rm -f /run/nagiwrap/view.sock
+ExecStopPost=-/usr/bin/rmdir /run/nagiwrap
+
+[Install]
+WantedBy=sockets.target

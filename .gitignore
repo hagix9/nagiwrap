@@ -1,0 +1,6 @@
+/target
+/tools/dbgen/target
+/fuzz/target
+.DS_Store
+__pycache__/
+*.pyc

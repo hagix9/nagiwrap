@@ -1,0 +1,32 @@
+# License policy for cargo-deny.
+#
+# The allow list enumerates exactly the SPDX identifiers present in the
+# resolved dependency tree at the time of writing (verified with
+# `cargo deny list`); anything else stays denied. This is an explicit
+# inventory, not a blanket permission: a new dependency or a license
+# change in an existing one fails this check until reviewed here.
+#
+# r-efi is excepted separately: it is a build-time dependency of
+# getrandom for UEFI targets only and is not linked into the shipped
+# Linux binaries. Its LGPL-2.1-or-later terms therefore do not reach
+# the distributed program; the exception below is limited to that crate.
+
+[licenses]
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-1-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "MIT",
+    "Unicode-3.0",
+    "Unlicense",
+]
+exceptions = [
+    { allow = ["LGPL-2.1-or-later"], crate = "r-efi" },
+]
+
+# The application crate itself is published as source (Cargo publish = false)
+# and licensed MIT OR Apache-2.0.
+[licenses.private]
+ignore = true

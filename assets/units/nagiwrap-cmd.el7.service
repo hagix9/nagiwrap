@@ -1,0 +1,48 @@
+# Installed by `nagiwrap apply` (Phase 4-2-EL7) from the reviewed Phase 3
+# EL7 candidate. Managed by the change ledger: `nagiwrap rollback` /
+# `nagiwrap uninstall` handle it. A local edit is reported as drift.
+#
+# EL7 (systemd 219): only directives systemd 219 implements. The helper's
+# own seccomp filter and self-check decide whether it starts. Only the
+# command FIFO directory is writable. The Nagios passwd file is not masked
+# (a mount on a file would make htpasswd's rename fail with EBUSY on EL7's
+# kernel); it is root:apache 0640 and this account is not in group apache.
+# The private configuration (resource.cfg, group nagios) is hidden as a
+# directory.
+[Unit]
+Description=Nagiwrap external command helper (EL7)
+Requires=nagiwrap-cmd.socket
+After=nagiwrap-cmd.socket
+
+[Service]
+Type=simple
+ExecStart=/usr/local/libexec/nagiwrap/nagiwrap __cmd --config /etc/nagiwrap/web.conf
+User=nagiwrap-cmd
+Group=nagiwrap-cmd
+SupplementaryGroups=nagios
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ReadOnlyDirectories=/etc/nagiwrap /etc/nagios /var/spool/nagios -/var/cache/nagios
+ReadWriteDirectories=/var/spool/nagios/cmd
+InaccessibleDirectories=-/etc/nagios/private -/etc/nagios/objects -/var/log/nagios -/var/lib/nagios -/var/spool/nagios/checkresults -/var/lib/nagiwrap
+UMask=0077
+LimitNOFILE=64
+MemoryLimit=256M
+LimitCORE=0
+TimeoutStopSec=3
+KillMode=mixed
+Restart=always
+RestartSec=1s
+RestartPreventExitStatus=1 2 SIGSYS
+StartLimitInterval=120s
+StartLimitBurst=60
+
+[Install]
+WantedBy=multi-user.target

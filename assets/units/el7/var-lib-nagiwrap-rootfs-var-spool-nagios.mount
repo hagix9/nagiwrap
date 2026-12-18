@@ -1,0 +1,10 @@
+# Nagiwrap EL7 view root (Phase 4-2-EL7): status.dat and objects.cache (directory bind: Nagios replaces them by rename, the new file is seen at once).
+# Installed and removed by `nagiwrap apply` / `uninstall` (change ledger). systemd 219.
+# private: a mount made on top of this one never propagates to the host path (the host / is shared).
+[Unit]
+Description=Nagiwrap EL7 view root: /var/spool/nagios
+
+[Mount]
+What=/var/spool/nagios
+Where=/var/lib/nagiwrap/rootfs/var/spool/nagios
+Options=bind,ro,private,nosuid,nodev,noexec

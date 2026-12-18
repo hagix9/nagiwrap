@@ -1,0 +1,71 @@
+# Installed by `nagiwrap apply` (Phase 4-2-EL7). Managed by the change
+# ledger: `nagiwrap rollback` / `nagiwrap uninstall` handle it. A local
+# edit is reported as drift.
+#
+# EL7 (CentOS 7, systemd 219, kernel 3.10): the view runs in a minimal
+# root (RootDirectory=/var/lib/nagiwrap/rootfs) that apply builds from
+# directories Nagiwrap creates and the var-lib-nagiwrap-rootfs-*.mount
+# units beside this one (private, read-only binds; directory masks).
+# Visible inside: the system libraries and loader (read-only; the Nagios
+# plugins hidden), the product binary at its host path, /etc/nagios as a
+# directory (objects/ and private/ hidden; passwd is root:apache 0640 and
+# unreadable for this account), web.conf, the Nagios state and logs as
+# directories (the command FIFO and check result directories hidden;
+# retention.dat is nagios 0600 and unreadable), the view's lock directory
+# (the only writable path), the verified CGI copies with their manifest
+# (/var/lib/nagiwrap/el7), the verified HTML copies at the HTML path the
+# CGIs use, and the RPM CGI directory (read-only, noexec) only for the
+# per-request source comparison. No shell, no /usr/bin, no other binary.
+# The RPM CGIs (0775 root:root) are never executed: the view runs the
+# verified copies, each checked against the manifest and its source on
+# every request.
+#
+# Only directives systemd 219 implements are written. systemd 219 on
+# CentOS 7 is built without seccomp; the view installs its own filters.
+# Every mount unit is required: a missing mount fails the start instead
+# of widening the view.
+[Unit]
+Description=Nagiwrap CGI view (EL7)
+Requires=nagiwrap-view.socket var-lib-nagiwrap-rootfs-usr-lib64.mount var-lib-nagiwrap-rootfs-usr-lib64-nagios.mount var-lib-nagiwrap-rootfs-lib64.mount var-lib-nagiwrap-rootfs-lib64-nagios.mount var-lib-nagiwrap-rootfs-usr-local-libexec-nagiwrap.mount var-lib-nagiwrap-rootfs-etc-nagios.mount var-lib-nagiwrap-rootfs-etc-nagios-objects.mount var-lib-nagiwrap-rootfs-etc-nagios-private.mount var-lib-nagiwrap-rootfs-etc-nagiwrap.mount var-lib-nagiwrap-rootfs-etc-localtime.mount var-lib-nagiwrap-rootfs-var-spool-nagios.mount var-lib-nagiwrap-rootfs-var-spool-nagios-cmd.mount var-lib-nagiwrap-rootfs-var-spool-nagios-checkresults.mount var-lib-nagiwrap-rootfs-var-log-nagios.mount var-lib-nagiwrap-rootfs-var-lib-nagiwrap-view.mount var-lib-nagiwrap-rootfs-var-lib-nagiwrap-el7.mount var-lib-nagiwrap-rootfs-usr-share-nagios-html.mount var-lib-nagiwrap-rootfs-proc.mount var-lib-nagiwrap-rootfs-run-systemd.mount var-lib-nagiwrap-rootfs-var-lib-nagiwrap-rpmsrc.mount
+After=nagiwrap-view.socket var-lib-nagiwrap-rootfs-usr-lib64.mount var-lib-nagiwrap-rootfs-usr-lib64-nagios.mount var-lib-nagiwrap-rootfs-lib64.mount var-lib-nagiwrap-rootfs-lib64-nagios.mount var-lib-nagiwrap-rootfs-usr-local-libexec-nagiwrap.mount var-lib-nagiwrap-rootfs-etc-nagios.mount var-lib-nagiwrap-rootfs-etc-nagios-objects.mount var-lib-nagiwrap-rootfs-etc-nagios-private.mount var-lib-nagiwrap-rootfs-etc-nagiwrap.mount var-lib-nagiwrap-rootfs-etc-localtime.mount var-lib-nagiwrap-rootfs-var-spool-nagios.mount var-lib-nagiwrap-rootfs-var-spool-nagios-cmd.mount var-lib-nagiwrap-rootfs-var-spool-nagios-checkresults.mount var-lib-nagiwrap-rootfs-var-log-nagios.mount var-lib-nagiwrap-rootfs-var-lib-nagiwrap-view.mount var-lib-nagiwrap-rootfs-var-lib-nagiwrap-el7.mount var-lib-nagiwrap-rootfs-usr-share-nagios-html.mount var-lib-nagiwrap-rootfs-proc.mount var-lib-nagiwrap-rootfs-run-systemd.mount var-lib-nagiwrap-rootfs-var-lib-nagiwrap-rpmsrc.mount
+
+[Service]
+Type=simple
+# the accepted connection is stdin; the journal must not be the connection
+StandardInput=socket
+StandardOutput=journal
+StandardError=journal
+ExecStart=/usr/local/libexec/nagiwrap/nagiwrap __view --config /etc/nagiwrap/web.conf
+User=nagiwrap-view
+Group=nagiwrap-view
+SupplementaryGroups=nagios
+RootDirectory=/var/lib/nagiwrap/rootfs
+MountFlags=private
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+# systemd 219 applies these to host paths before it changes the root
+# (they are not relative to RootDirectory=): the whole tree read-only, then
+# the view's lock directory inside the view root writable again
+ReadOnlyDirectories=/
+ReadWriteDirectories=/var/lib/nagiwrap/rootfs/var/lib/nagiwrap/view
+PrivateTmp=yes
+PrivateDevices=yes
+UMask=0022
+LimitNOFILE=256
+MemoryLimit=512M
+LimitCORE=0
+LimitFSIZE=0
+TimeoutStopSec=5
+KillMode=control-group
+# one instance serves one connection; it is not restarted (fail closed)
+Restart=no
+StartLimitInterval=120s
+StartLimitBurst=60
+NotifyAccess=main
+WatchdogSec=4s
+
+[Install]
+WantedBy=multi-user.target

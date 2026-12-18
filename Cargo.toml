@@ -1,0 +1,61 @@
+[package]
+name = "nagiwrap"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+description = "Minimal security wrapper for existing Nagios Core (EPEL). Read-only diagnostics and signed offline vulnerability DB."
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+base64 = { version = "0.23.1", default-features = false, features = ["alloc"] }
+bcrypt = { version = "0.19.3", default-features = false, features = ["std"] }
+blake2 = { version = "0.11.0", default-features = false }
+ed25519-dalek = { version = "3.0.0", default-features = false }
+libc = { version = "0.2.191", default-features = false }
+rustix = { version = "1.1.6", default-features = false, features = ["std", "fs", "process", "thread", "net", "event", "pipe", "stdio", "time", "mount"] }
+serde = { version = "1.0.229", default-features = false, features = ["std"] }
+serde_json = "1.0.157"
+sha2 = { version = "0.11.3", default-features = false }
+sha-crypt = { version = "0.6.0", default-features = false, features = ["alloc", "password-hash"] }
+# db update only (Owner ruling P2-2-O01): synchronous HTTPS client, rustls with
+# the ring provider, roots from the OS bundle (no webpki-roots, no
+# platform verifier, no gzip, no SOCKS). Used only by src/update.rs.
+rustls = { version = "0.23.48", default-features = false, features = ["ring", "std", "tls12"] }
+ureq = { version = "3.6.0", default-features = false, features = ["rustls-no-provider"] }
+# Web base (Phase 3-2, design docs/phase3/01 §3.1). HTTP/1.1 server only:
+# no h2, no client, no macros, no process. TLS with the same rustls + ring
+# provider as db update (no aws-lc-rs). rcgen makes the self-signed
+# certificate (Owner ruling O-P3-09) with ring. x509-parser reads validity
+# and the signature algorithm of certificates (already in the lockfile
+# through rcgen's test use). listenfd takes the systemd socket activation
+# descriptors (the only safe way without unsafe code in this crate).
+tokio = { version = "1.54.1", default-features = false, features = ["rt", "net", "io-util", "time", "signal", "sync"] }
+hyper = { version = "1.13.0", default-features = false, features = ["server", "http1"] }
+hyper-util = { version = "0.1.21", default-features = false, features = ["tokio", "server", "http1"] }
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring", "tls12"] }
+rcgen = { version = "0.14.11", default-features = false, features = ["crypto", "ring", "pem"] }
+x509-parser = { version = "0.18.1", default-features = false }
+listenfd = { version = "1.0.2", default-features = false }
+# Clears TLS private key buffers after use (already in the lockfile).
+zeroize = { version = "1.9.2", default-features = false, features = ["alloc"] }
+bytes = { version = "1.12.2", default-features = false, features = ["std"] }
+# Phase 3-3 (authentication): the OS random source for session ids, CSRF
+# tokens and keys, and HMAC-SHA256 for entry fingerprints and CSRF tokens.
+# Already in the lockfile and in the binary (the crypto provider of rustls
+# and rcgen); now also a direct dependency. No new crate.
+ring = { version = "0.17.14", default-features = false }
+
+# Phase 3-2-R2 (Owner ruling: the product installs its own seccomp filters,
+# P3-2-R1-F03): builds the BPF programs and installs them with seccomp(2).
+# Pure Rust, depends only on libc; the json feature (serde) is off. Linux
+# only (the macOS build has no web role).
+[target.'cfg(target_os = "linux")'.dependencies]
+seccompiler = { version = "0.5.0", default-features = false }
+
+[dev-dependencies]
+
+[profile.release]
+codegen-units = 1
+lto = true
+strip = true

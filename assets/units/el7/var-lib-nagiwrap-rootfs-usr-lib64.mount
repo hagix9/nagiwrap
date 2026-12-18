@@ -1,0 +1,10 @@
+# Nagiwrap EL7 view root (Phase 4-2-EL7): the system libraries the CGIs link (read-only).
+# Installed and removed by `nagiwrap apply` / `uninstall` (change ledger). systemd 219.
+# private: a mount made on top of this one never propagates to the host path (the host / is shared).
+[Unit]
+Description=Nagiwrap EL7 view root: /usr/lib64
+
+[Mount]
+What=/usr/lib64
+Where=/var/lib/nagiwrap/rootfs/usr/lib64
+Options=bind,ro,private,nosuid,nodev

@@ -1,0 +1,65 @@
+Verifying a Nagiwrap distribution package
+=========================================
+
+This package is signed with a minisign ED (Ed25519 + BLAKE2b-512) signature.
+The package contains two detached signatures:
+  - SHA256SUMS.minisig signs SHA256SUMS inside this directory;
+  - <archive>.tar.gz.minisig (if distributed) signs the archive itself.
+
+Package status: @PACKAGE_STATUS@
+Public key file: KEYS/@KEY_NAME@.pub
+Public key id: @KEY_ID@
+Public key authenticity fingerprint (concatenate the two 32-hex lines; 64 lowercase hex):
+  @PUBKEY_SHA256_A@
+  @PUBKEY_SHA256_B@
+
+1. Check the checksum manifest
+   Linux:   sha256sum -c SHA256SUMS
+   macOS:   shasum -a 256 -c SHA256SUMS
+   Every listed file, including the nagiwrap binary, SBOM, license files,
+   vuln-snapshot.json / VULN-SNAPSHOT-README.txt, ATTRIBUTION and
+   instructions, must report OK. Missing or changed files are a verification
+   failure; do not run the binary. The snapshot copy is authenticated by the
+   same manifest and signature as the binary; the binary uses the snapshot
+   compiled into it and never reads a writable copy from the filesystem.
+
+2. Verify the manifest signature
+   With the minisign tool:
+     minisign -Vm SHA256SUMS -P "$(tail -n 1 KEYS/@KEY_NAME@.pub)"
+   With the repository verification helper (no private key involved):
+     nagiwrap-dbgen verify-file --file SHA256SUMS \
+       --sig SHA256SUMS.minisig --pub KEYS/@KEY_NAME@.pub
+   It must print VERIFY=OK and exit 0. A modified SHA256SUMS, a wrong key or
+   a signature from a foreign key is refused.
+
+3. Verify the detached archive signature (when an archive is distributed)
+     minisign -Vm @ARCHIVE_NAME@ -x @ARCHIVE_SIG_NAME@ -p KEYS/@KEY_NAME@.pub
+   or:
+     nagiwrap-dbgen verify-file --file @ARCHIVE_NAME@ \
+       --sig @ARCHIVE_SIG_NAME@ --pub KEYS/@KEY_NAME@.pub
+   Then extract the archive into a new directory and repeat steps 1-2.
+
+4. Authenticate the public key OUT OF BAND (key authenticity)
+   A signature only proves that the signer had the private key matching
+   KEYS/@KEY_NAME@.pub. It does not prove that the key belongs to the
+   Nagiwrap project if the key came from the same untrusted download.
+   Obtain the expected public key id (@KEY_ID@) and the public key
+authenticity fingerprint (@PUBKEY_SHA256_A@ / @PUBKEY_SHA256_B@) from an independently authenticated channel
+   named by the project/Owner (for example a separately published signed
+   announcement or the Owner's release record), compare both values, and
+   only then trust signatures made by this key. Never use a key supplied by
+   an untrusted mirror, e-mail or chat message.
+   If KEYS/TEST-KEY-WARNING.txt exists, this package was signed with a
+   synthetic test key for development verification only. A synthetic test
+   signature is NOT a production authenticity claim; do not treat it as an
+   approved public release.
+
+5. Inspect contents before use
+   The only executable file in this package is ./nagiwrap. No image, font,
+   recording, Nagios file or private key is part of the package. Check
+   SBOM.cdx.json / SBOM-README.txt for dependency scope and
+   THIRD_PARTY_LICENSES/ for the license texts of the release target
+   (@TARGET@) runtime and build dependencies. VULN-SNAPSHOT-README.txt and
+   vuln-snapshot.json describe the embedded vulnerability snapshot, its
+   baseline, incomplete coverage, sources, licenses and attribution; absence
+   of a record is not a safety claim.

@@ -1,0 +1,10 @@
+# Nagiwrap EL7 view root (Phase 4-2-EL7): the view's lock files.
+# Installed and removed by `nagiwrap apply` / `uninstall` (change ledger). systemd 219.
+# private: a mount made on top of this one never propagates to the host path (the host / is shared).
+[Unit]
+Description=Nagiwrap EL7 view root: /var/lib/nagiwrap/view
+
+[Mount]
+What=/var/lib/nagiwrap/view
+Where=/var/lib/nagiwrap/rootfs/var/lib/nagiwrap/view
+Options=bind,private,nosuid,nodev,noexec

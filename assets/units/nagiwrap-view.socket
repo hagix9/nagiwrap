@@ -1,0 +1,26 @@
+# Installed by `nagiwrap apply` (Phase 4-2) from the reviewed Phase 3 unit.
+# Managed by the change ledger: `nagiwrap rollback` / `nagiwrap uninstall`
+# handle it. A local edit is reported as drift.
+[Unit]
+Description=Nagiwrap CGI view socket
+
+[Socket]
+RemoveOnStop=yes
+ListenStream=/run/nagiwrap/view.sock
+Accept=yes
+SocketUser=root
+SocketGroup=nagiwrap-web
+SocketMode=0660
+DirectoryMode=0755
+# Phase 4-2-R3 / R4, Phase 4-3-R2 (P43R1-N01): systemd makes /run/nagiwrap
+# for these sockets. This socket removes its own socket file when it stops,
+# then tries to remove the directory; Nagiwrap stops the three sockets one
+# after the other, each in a call of its own (Phase 4-2-R4, P42-R3-NB02:
+# stopped together, an rmdir in each socket raced and left the empty
+# directory), the web socket first and nagiwrap-cmd.socket last, which finds
+# it empty. rmdir removes only an empty directory. Nagiwrap never removes it.
+ExecStopPost=-/usr/bin/rm -f /run/nagiwrap/view.sock
+ExecStopPost=-/usr/bin/rmdir /run/nagiwrap
+
+[Install]
+WantedBy=sockets.target

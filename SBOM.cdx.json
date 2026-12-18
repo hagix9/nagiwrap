@@ -1,0 +1,6185 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:cargo/asn1-rs@0.7.2",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rusticata/asn1-rs.git"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "asn1-rs",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/asn1-rs-0.7.2"
+        }
+      ],
+      "purl": "pkg:cargo/asn1-rs@0.7.2",
+      "type": "library",
+      "version": "0.7.2"
+    },
+    {
+      "bom-ref": "pkg:cargo/asn1-rs-derive@0.6.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rusticata/asn1-rs.git"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "asn1-rs-derive",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/asn1-rs-derive-0.6.0"
+        }
+      ],
+      "purl": "pkg:cargo/asn1-rs-derive@0.6.0",
+      "type": "library",
+      "version": "0.6.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/asn1-rs-impl@0.2.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rusticata/asn1-rs.git"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "asn1-rs-impl",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT/Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/asn1-rs-impl-0.2.0"
+        }
+      ],
+      "purl": "pkg:cargo/asn1-rs-impl@0.2.0",
+      "type": "library",
+      "version": "0.2.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/atomic-waker@1.1.2",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/smol-rs/atomic-waker"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "name": "atomic-waker",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "Apache-2.0 OR MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/atomic-waker-1.1.2"
+        }
+      ],
+      "purl": "pkg:cargo/atomic-waker@1.1.2",
+      "type": "library",
+      "version": "1.1.2"
+    },
+    {
+      "bom-ref": "pkg:cargo/autocfg@1.5.1",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/cuviper/autocfg"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "name": "autocfg",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "Apache-2.0 OR MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "build"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/autocfg-1.5.1"
+        }
+      ],
+      "purl": "pkg:cargo/autocfg@1.5.1",
+      "type": "library",
+      "version": "1.5.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/base64@0.23.1",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/marshallpierce/rust-base64"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "base64",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/base64-0.23.1"
+        }
+      ],
+      "purl": "pkg:cargo/base64@0.23.1",
+      "type": "library",
+      "version": "0.23.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/base64ct@1.8.3",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/formats"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "name": "base64ct",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "Apache-2.0 OR MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/base64ct-1.8.3"
+        }
+      ],
+      "purl": "pkg:cargo/base64ct@1.8.3",
+      "type": "library",
+      "version": "1.8.3"
+    },
+    {
+      "bom-ref": "pkg:cargo/bcrypt@0.19.3",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/Keats/rust-bcrypt"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "name": "bcrypt",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/bcrypt-0.19.3"
+        }
+      ],
+      "purl": "pkg:cargo/bcrypt@0.19.3",
+      "type": "library",
+      "version": "0.19.3"
+    },
+    {
+      "bom-ref": "pkg:cargo/bit-vec@0.9.1",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/contain-rs/bit-vec"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "name": "bit-vec",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "Apache-2.0 OR MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/bit-vec-0.9.1"
+        }
+      ],
+      "purl": "pkg:cargo/bit-vec@0.9.1",
+      "type": "library",
+      "version": "0.9.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/bitflags@2.13.2",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/bitflags/bitflags"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "bitflags",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/bitflags-2.13.2"
+        }
+      ],
+      "purl": "pkg:cargo/bitflags@2.13.2",
+      "type": "library",
+      "version": "2.13.2"
+    },
+    {
+      "bom-ref": "pkg:cargo/blake2@0.11.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/hashes"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "blake2",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/blake2-0.11.0"
+        }
+      ],
+      "purl": "pkg:cargo/blake2@0.11.0",
+      "type": "library",
+      "version": "0.11.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/block-buffer@0.12.1",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/utils"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "block-buffer",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/block-buffer-0.12.1"
+        }
+      ],
+      "purl": "pkg:cargo/block-buffer@0.12.1",
+      "type": "library",
+      "version": "0.12.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/blowfish@0.10.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/block-ciphers"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "blowfish",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/blowfish-0.10.0"
+        }
+      ],
+      "purl": "pkg:cargo/blowfish@0.10.0",
+      "type": "library",
+      "version": "0.10.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/bumpalo@3.20.4",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/fitzgen/bumpalo"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "bumpalo",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "target-specific-only"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/bumpalo@3.20.4",
+      "type": "library",
+      "version": "3.20.4"
+    },
+    {
+      "bom-ref": "pkg:cargo/byteorder@1.5.1",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/BurntSushi/byteorder"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Unlicense OR MIT"
+        }
+      ],
+      "name": "byteorder",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "Unlicense OR MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/byteorder-1.5.1"
+        }
+      ],
+      "purl": "pkg:cargo/byteorder@1.5.1",
+      "type": "library",
+      "version": "1.5.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/bytes@1.12.2",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/tokio-rs/bytes"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "name": "bytes",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/bytes-1.12.2"
+        }
+      ],
+      "purl": "pkg:cargo/bytes@1.12.2",
+      "type": "library",
+      "version": "1.12.2"
+    },
+    {
+      "bom-ref": "pkg:cargo/cc@1.13.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang/cc-rs"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "cc",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "build"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/cc-1.13.0"
+        }
+      ],
+      "purl": "pkg:cargo/cc@1.13.0",
+      "type": "library",
+      "version": "1.13.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/cfg-if@1.0.5",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang/cfg-if"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "cfg-if",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/cfg-if-1.0.5"
+        }
+      ],
+      "purl": "pkg:cargo/cfg-if@1.0.5",
+      "type": "library",
+      "version": "1.0.5"
+    },
+    {
+      "bom-ref": "pkg:cargo/cipher@0.5.2",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/traits"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "cipher",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/cipher-0.5.2"
+        }
+      ],
+      "purl": "pkg:cargo/cipher@0.5.2",
+      "type": "library",
+      "version": "0.5.2"
+    },
+    {
+      "bom-ref": "pkg:cargo/cmov@0.5.4",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/utils"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "name": "cmov",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "Apache-2.0 OR MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/cmov-0.5.4"
+        }
+      ],
+      "purl": "pkg:cargo/cmov@0.5.4",
+      "type": "library",
+      "version": "0.5.4"
+    },
+    {
+      "bom-ref": "pkg:cargo/cpufeatures@0.3.1",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/utils"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "cpufeatures",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/cpufeatures-0.3.1"
+        }
+      ],
+      "purl": "pkg:cargo/cpufeatures@0.3.1",
+      "type": "library",
+      "version": "0.3.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/crypto-common@0.2.2",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/traits"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "crypto-common",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/crypto-common-0.2.2"
+        }
+      ],
+      "purl": "pkg:cargo/crypto-common@0.2.2",
+      "type": "library",
+      "version": "0.2.2"
+    },
+    {
+      "bom-ref": "pkg:cargo/ctutils@0.4.8",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/utils"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "name": "ctutils",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "Apache-2.0 OR MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/ctutils-0.4.8"
+        }
+      ],
+      "purl": "pkg:cargo/ctutils@0.4.8",
+      "type": "library",
+      "version": "0.4.8"
+    },
+    {
+      "bom-ref": "pkg:cargo/curve25519-dalek@5.1.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dalek-cryptography/curve25519-dalek/tree/main/curve25519-dalek"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "BSD-3-Clause"
+        }
+      ],
+      "name": "curve25519-dalek",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "BSD-3-Clause"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/curve25519-dalek-5.1.0"
+        }
+      ],
+      "purl": "pkg:cargo/curve25519-dalek@5.1.0",
+      "type": "library",
+      "version": "5.1.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/curve25519-dalek-derive@0.1.1",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dalek-cryptography/curve25519-dalek"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "curve25519-dalek-derive",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT/Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/curve25519-dalek-derive-0.1.1"
+        }
+      ],
+      "purl": "pkg:cargo/curve25519-dalek-derive@0.1.1",
+      "type": "library",
+      "version": "0.1.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/data-encoding@2.11.1",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/ia0/data-encoding"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "name": "data-encoding",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/data-encoding-2.11.1"
+        }
+      ],
+      "purl": "pkg:cargo/data-encoding@2.11.1",
+      "type": "library",
+      "version": "2.11.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/der-parser@10.0.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rusticata/der-parser.git"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "der-parser",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/der-parser-10.0.0"
+        }
+      ],
+      "purl": "pkg:cargo/der-parser@10.0.0",
+      "type": "library",
+      "version": "10.0.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/deranged@0.5.9",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/jhpratt/deranged"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "deranged",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/deranged-0.5.9"
+        }
+      ],
+      "purl": "pkg:cargo/deranged@0.5.9",
+      "type": "library",
+      "version": "0.5.9"
+    },
+    {
+      "bom-ref": "pkg:cargo/digest@0.11.3",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/traits"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "digest",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/digest-0.11.3"
+        }
+      ],
+      "purl": "pkg:cargo/digest@0.11.3",
+      "type": "library",
+      "version": "0.11.3"
+    },
+    {
+      "bom-ref": "pkg:cargo/displaydoc@0.2.7",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/yaahc/displaydoc"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "displaydoc",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/displaydoc-0.2.7"
+        }
+      ],
+      "purl": "pkg:cargo/displaydoc@0.2.7",
+      "type": "library",
+      "version": "0.2.7"
+    },
+    {
+      "bom-ref": "pkg:cargo/ed25519@3.0.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/signatures"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "name": "ed25519",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "Apache-2.0 OR MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/ed25519-3.0.0"
+        }
+      ],
+      "purl": "pkg:cargo/ed25519@3.0.0",
+      "type": "library",
+      "version": "3.0.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/ed25519-dalek@3.0.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dalek-cryptography/curve25519-dalek/tree/main/ed25519-dalek"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "BSD-3-Clause"
+        }
+      ],
+      "name": "ed25519-dalek",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "BSD-3-Clause"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/ed25519-dalek-3.0.0"
+        }
+      ],
+      "purl": "pkg:cargo/ed25519-dalek@3.0.0",
+      "type": "library",
+      "version": "3.0.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/errno@0.3.15",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/lambda-fairy/rust-errno"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "errno",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/errno-0.3.15"
+        }
+      ],
+      "purl": "pkg:cargo/errno@0.3.15",
+      "type": "library",
+      "version": "0.3.15"
+    },
+    {
+      "bom-ref": "pkg:cargo/fiat-crypto@0.3.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/mit-plv/fiat-crypto"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0 OR BSD-1-Clause"
+        }
+      ],
+      "name": "fiat-crypto",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0 OR BSD-1-Clause"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "target-specific-only"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/fiat-crypto@0.3.0",
+      "type": "library",
+      "version": "0.3.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/find-msvc-tools@0.1.17",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang/cc-rs"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "find-msvc-tools",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "build"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/find-msvc-tools-0.1.17"
+        }
+      ],
+      "purl": "pkg:cargo/find-msvc-tools@0.1.17",
+      "type": "library",
+      "version": "0.1.17"
+    },
+    {
+      "bom-ref": "pkg:cargo/futures-core@0.3.34",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang/futures-rs"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "futures-core",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/futures-core-0.3.34"
+        }
+      ],
+      "purl": "pkg:cargo/futures-core@0.3.34",
+      "type": "library",
+      "version": "0.3.34"
+    },
+    {
+      "bom-ref": "pkg:cargo/futures-task@0.3.34",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang/futures-rs"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "futures-task",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "target-specific-only"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/futures-task@0.3.34",
+      "type": "library",
+      "version": "0.3.34"
+    },
+    {
+      "bom-ref": "pkg:cargo/futures-util@0.3.34",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang/futures-rs"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "futures-util",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "target-specific-only"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/futures-util@0.3.34",
+      "type": "library",
+      "version": "0.3.34"
+    },
+    {
+      "bom-ref": "pkg:cargo/getrandom@0.2.17",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-random/getrandom"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "getrandom",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/getrandom-0.2.17"
+        }
+      ],
+      "purl": "pkg:cargo/getrandom@0.2.17",
+      "type": "library",
+      "version": "0.2.17"
+    },
+    {
+      "bom-ref": "pkg:cargo/getrandom@0.4.3",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-random/getrandom"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "getrandom",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/getrandom-0.4.3"
+        }
+      ],
+      "purl": "pkg:cargo/getrandom@0.4.3",
+      "type": "library",
+      "version": "0.4.3"
+    },
+    {
+      "bom-ref": "pkg:cargo/http@1.6.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/hyperium/http"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "http",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/http-1.6.0"
+        }
+      ],
+      "purl": "pkg:cargo/http@1.6.0",
+      "type": "library",
+      "version": "1.6.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/http-body@1.1.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/hyperium/http-body"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "name": "http-body",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/http-body-1.1.0"
+        }
+      ],
+      "purl": "pkg:cargo/http-body@1.1.0",
+      "type": "library",
+      "version": "1.1.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/httparse@1.10.1",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/seanmonstar/httparse"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "httparse",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/httparse-1.10.1"
+        }
+      ],
+      "purl": "pkg:cargo/httparse@1.10.1",
+      "type": "library",
+      "version": "1.10.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/httpdate@1.0.3",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/pyfisch/httpdate"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "httpdate",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/httpdate-1.0.3"
+        }
+      ],
+      "purl": "pkg:cargo/httpdate@1.0.3",
+      "type": "library",
+      "version": "1.0.3"
+    },
+    {
+      "bom-ref": "pkg:cargo/hybrid-array@0.4.15",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/hybrid-array"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "hybrid-array",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/hybrid-array-0.4.15"
+        }
+      ],
+      "purl": "pkg:cargo/hybrid-array@0.4.15",
+      "type": "library",
+      "version": "0.4.15"
+    },
+    {
+      "bom-ref": "pkg:cargo/hyper@1.13.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/hyperium/hyper"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "name": "hyper",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/hyper-1.13.0"
+        }
+      ],
+      "purl": "pkg:cargo/hyper@1.13.0",
+      "type": "library",
+      "version": "1.13.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/hyper-util@0.1.21",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/hyperium/hyper-util"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "name": "hyper-util",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/hyper-util-0.1.21"
+        }
+      ],
+      "purl": "pkg:cargo/hyper-util@0.1.21",
+      "type": "library",
+      "version": "0.1.21"
+    },
+    {
+      "bom-ref": "pkg:cargo/inout@0.2.6",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/utils"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "inout",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/inout-0.2.6"
+        }
+      ],
+      "purl": "pkg:cargo/inout@0.2.6",
+      "type": "library",
+      "version": "0.2.6"
+    },
+    {
+      "bom-ref": "pkg:cargo/itoa@1.0.19",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dtolnay/itoa"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "itoa",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/itoa-1.0.19"
+        }
+      ],
+      "purl": "pkg:cargo/itoa@1.0.19",
+      "type": "library",
+      "version": "1.0.19"
+    },
+    {
+      "bom-ref": "pkg:cargo/js-sys@0.3.107",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/js-sys"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "js-sys",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "target-specific-only"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/js-sys@0.3.107",
+      "type": "library",
+      "version": "0.3.107"
+    },
+    {
+      "bom-ref": "pkg:cargo/lazy_static@1.5.1",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang-nursery/lazy-static.rs"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "lazy_static",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/lazy_static-1.5.1"
+        }
+      ],
+      "purl": "pkg:cargo/lazy_static@1.5.1",
+      "type": "library",
+      "version": "1.5.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/libc@0.2.191",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang/libc"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "libc",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/libc-0.2.191"
+        }
+      ],
+      "purl": "pkg:cargo/libc@0.2.191",
+      "type": "library",
+      "version": "0.2.191"
+    },
+    {
+      "bom-ref": "pkg:cargo/linux-raw-sys@0.12.1",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/sunfishcode/linux-raw-sys"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT"
+        }
+      ],
+      "name": "linux-raw-sys",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/linux-raw-sys-0.12.1"
+        }
+      ],
+      "purl": "pkg:cargo/linux-raw-sys@0.12.1",
+      "type": "library",
+      "version": "0.12.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/listenfd@1.0.2",
+      "licenses": [
+        {
+          "expression": "Apache-2.0"
+        }
+      ],
+      "name": "listenfd",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/listenfd-1.0.2"
+        }
+      ],
+      "purl": "pkg:cargo/listenfd@1.0.2",
+      "type": "library",
+      "version": "1.0.2"
+    },
+    {
+      "bom-ref": "pkg:cargo/log@0.4.35",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang/log"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "log",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/log-0.4.35"
+        }
+      ],
+      "purl": "pkg:cargo/log@0.4.35",
+      "type": "library",
+      "version": "0.4.35"
+    },
+    {
+      "bom-ref": "pkg:cargo/mcf@0.6.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/formats"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "name": "mcf",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "Apache-2.0 OR MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/mcf-0.6.0"
+        }
+      ],
+      "purl": "pkg:cargo/mcf@0.6.0",
+      "type": "library",
+      "version": "0.6.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/memchr@2.8.3",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/BurntSushi/memchr"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Unlicense OR MIT"
+        }
+      ],
+      "name": "memchr",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "Unlicense OR MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/memchr-2.8.3"
+        }
+      ],
+      "purl": "pkg:cargo/memchr@2.8.3",
+      "type": "library",
+      "version": "2.8.3"
+    },
+    {
+      "bom-ref": "pkg:cargo/minimal-lexical@0.2.1",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/Alexhuszagh/minimal-lexical"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "minimal-lexical",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT/Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/minimal-lexical-0.2.1"
+        }
+      ],
+      "purl": "pkg:cargo/minimal-lexical@0.2.1",
+      "type": "library",
+      "version": "0.2.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/mio@1.2.5",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/tokio-rs/mio"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "name": "mio",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/mio-1.2.5"
+        }
+      ],
+      "purl": "pkg:cargo/mio@1.2.5",
+      "type": "library",
+      "version": "1.2.5"
+    },
+    {
+      "bom-ref": "pkg:cargo/nom@7.1.3",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/Geal/nom"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "name": "nom",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/nom-7.1.3"
+        }
+      ],
+      "purl": "pkg:cargo/nom@7.1.3",
+      "type": "library",
+      "version": "7.1.3"
+    },
+    {
+      "bom-ref": "pkg:cargo/num-bigint@0.4.8",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-num/num-bigint"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "num-bigint",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/num-bigint-0.4.8"
+        }
+      ],
+      "purl": "pkg:cargo/num-bigint@0.4.8",
+      "type": "library",
+      "version": "0.4.8"
+    },
+    {
+      "bom-ref": "pkg:cargo/num-conv@0.2.2",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/jhpratt/num-conv"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "num-conv",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/num-conv-0.2.2"
+        }
+      ],
+      "purl": "pkg:cargo/num-conv@0.2.2",
+      "type": "library",
+      "version": "0.2.2"
+    },
+    {
+      "bom-ref": "pkg:cargo/num-integer@0.1.47",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-num/num-integer"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "num-integer",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/num-integer-0.1.47"
+        }
+      ],
+      "purl": "pkg:cargo/num-integer@0.1.47",
+      "type": "library",
+      "version": "0.1.47"
+    },
+    {
+      "bom-ref": "pkg:cargo/num-traits@0.2.19",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-num/num-traits"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "num-traits",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/num-traits-0.2.19"
+        }
+      ],
+      "purl": "pkg:cargo/num-traits@0.2.19",
+      "type": "library",
+      "version": "0.2.19"
+    },
+    {
+      "bom-ref": "pkg:cargo/oid-registry@0.8.1",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rusticata/oid-registry.git"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "oid-registry",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/oid-registry-0.8.1"
+        }
+      ],
+      "purl": "pkg:cargo/oid-registry@0.8.1",
+      "type": "library",
+      "version": "0.8.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/once_cell@1.21.4",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/matklad/once_cell"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "once_cell",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/once_cell-1.21.4"
+        }
+      ],
+      "purl": "pkg:cargo/once_cell@1.21.4",
+      "type": "library",
+      "version": "1.21.4"
+    },
+    {
+      "bom-ref": "pkg:cargo/password-hash@0.6.1",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/traits"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "password-hash",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/password-hash-0.6.1"
+        }
+      ],
+      "purl": "pkg:cargo/password-hash@0.6.1",
+      "type": "library",
+      "version": "0.6.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/pem@4.0.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/jcreekmore/pem-rs.git"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "name": "pem",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/pem-4.0.0"
+        }
+      ],
+      "purl": "pkg:cargo/pem@4.0.0",
+      "type": "library",
+      "version": "4.0.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/percent-encoding@2.3.2",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/servo/rust-url/"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "percent-encoding",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/percent-encoding-2.3.2"
+        }
+      ],
+      "purl": "pkg:cargo/percent-encoding@2.3.2",
+      "type": "library",
+      "version": "2.3.2"
+    },
+    {
+      "bom-ref": "pkg:cargo/pin-project-lite@0.2.19",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/taiki-e/pin-project-lite"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "name": "pin-project-lite",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "Apache-2.0 OR MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/pin-project-lite-0.2.19"
+        }
+      ],
+      "purl": "pkg:cargo/pin-project-lite@0.2.19",
+      "type": "library",
+      "version": "0.2.19"
+    },
+    {
+      "bom-ref": "pkg:cargo/powerfmt@0.2.1",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/jhpratt/powerfmt"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "powerfmt",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/powerfmt-0.2.1"
+        }
+      ],
+      "purl": "pkg:cargo/powerfmt@0.2.1",
+      "type": "library",
+      "version": "0.2.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/proc-macro2@1.0.107",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dtolnay/proc-macro2"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "proc-macro2",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/proc-macro2-1.0.107"
+        }
+      ],
+      "purl": "pkg:cargo/proc-macro2@1.0.107",
+      "type": "library",
+      "version": "1.0.107"
+    },
+    {
+      "bom-ref": "pkg:cargo/quote@1.0.47",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dtolnay/quote"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "quote",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/quote-1.0.47"
+        }
+      ],
+      "purl": "pkg:cargo/quote@1.0.47",
+      "type": "library",
+      "version": "1.0.47"
+    },
+    {
+      "bom-ref": "pkg:cargo/r-efi@6.0.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/r-efi/r-efi"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0 OR LGPL-2.1-or-later"
+        }
+      ],
+      "name": "r-efi",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0 OR LGPL-2.1-or-later"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "target-specific-only"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/r-efi@6.0.0",
+      "type": "library",
+      "version": "6.0.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/rcgen@0.14.11",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rustls/rcgen"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "rcgen",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/rcgen-0.14.11"
+        }
+      ],
+      "purl": "pkg:cargo/rcgen@0.14.11",
+      "type": "library",
+      "version": "0.14.11"
+    },
+    {
+      "bom-ref": "pkg:cargo/ring@0.17.14",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/briansmith/ring"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0 AND ISC"
+        }
+      ],
+      "name": "ring",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "Apache-2.0 AND ISC"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/ring-0.17.14"
+        }
+      ],
+      "purl": "pkg:cargo/ring@0.17.14",
+      "type": "library",
+      "version": "0.17.14"
+    },
+    {
+      "bom-ref": "pkg:cargo/rustc_version@0.4.1",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/djc/rustc-version-rs"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "rustc_version",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "build"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/rustc_version-0.4.1"
+        }
+      ],
+      "purl": "pkg:cargo/rustc_version@0.4.1",
+      "type": "library",
+      "version": "0.4.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/rusticata-macros@4.1.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rusticata/rusticata-macros.git"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "rusticata-macros",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT/Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/rusticata-macros-4.1.0"
+        }
+      ],
+      "purl": "pkg:cargo/rusticata-macros@4.1.0",
+      "type": "library",
+      "version": "4.1.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/rustix@1.1.6",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/bytecodealliance/rustix"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT"
+        }
+      ],
+      "name": "rustix",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/rustix-1.1.6"
+        }
+      ],
+      "purl": "pkg:cargo/rustix@1.1.6",
+      "type": "library",
+      "version": "1.1.6"
+    },
+    {
+      "bom-ref": "pkg:cargo/rustls@0.23.48",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rustls/rustls"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR ISC OR MIT"
+        }
+      ],
+      "name": "rustls",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "Apache-2.0 OR ISC OR MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/rustls-0.23.48"
+        }
+      ],
+      "purl": "pkg:cargo/rustls@0.23.48",
+      "type": "library",
+      "version": "0.23.48"
+    },
+    {
+      "bom-ref": "pkg:cargo/rustls-pki-types@1.16.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rustls/pki-types"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "rustls-pki-types",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/rustls-pki-types-1.16.0"
+        }
+      ],
+      "purl": "pkg:cargo/rustls-pki-types@1.16.0",
+      "type": "library",
+      "version": "1.16.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/rustls-webpki@0.103.17",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rustls/webpki"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "ISC"
+        }
+      ],
+      "name": "rustls-webpki",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "ISC"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/rustls-webpki-0.103.17"
+        }
+      ],
+      "purl": "pkg:cargo/rustls-webpki@0.103.17",
+      "type": "library",
+      "version": "0.103.17"
+    },
+    {
+      "bom-ref": "pkg:cargo/rustversion@1.0.23",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dtolnay/rustversion"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "rustversion",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "target-specific-only"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/rustversion@1.0.23",
+      "type": "library",
+      "version": "1.0.23"
+    },
+    {
+      "bom-ref": "pkg:cargo/seccompiler@0.5.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-vmm/seccompiler"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR BSD-3-Clause"
+        }
+      ],
+      "name": "seccompiler",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "Apache-2.0 OR BSD-3-Clause"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/seccompiler-0.5.0"
+        }
+      ],
+      "purl": "pkg:cargo/seccompiler@0.5.0",
+      "type": "library",
+      "version": "0.5.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/semver@1.0.28",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dtolnay/semver"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "semver",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "build"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/semver-1.0.28"
+        }
+      ],
+      "purl": "pkg:cargo/semver@1.0.28",
+      "type": "library",
+      "version": "1.0.28"
+    },
+    {
+      "bom-ref": "pkg:cargo/serde@1.0.230",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/serde-rs/serde"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "serde",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/serde-1.0.230"
+        }
+      ],
+      "purl": "pkg:cargo/serde@1.0.230",
+      "type": "library",
+      "version": "1.0.230"
+    },
+    {
+      "bom-ref": "pkg:cargo/serde_core@1.0.230",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/serde-rs/serde"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "serde_core",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/serde_core-1.0.230"
+        }
+      ],
+      "purl": "pkg:cargo/serde_core@1.0.230",
+      "type": "library",
+      "version": "1.0.230"
+    },
+    {
+      "bom-ref": "pkg:cargo/serde_derive@1.0.230",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/serde-rs/serde"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "serde_derive",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/serde_derive-1.0.230"
+        }
+      ],
+      "purl": "pkg:cargo/serde_derive@1.0.230",
+      "type": "library",
+      "version": "1.0.230"
+    },
+    {
+      "bom-ref": "pkg:cargo/serde_json@1.0.157",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/serde-rs/json"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "serde_json",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/serde_json-1.0.157"
+        }
+      ],
+      "purl": "pkg:cargo/serde_json@1.0.157",
+      "type": "library",
+      "version": "1.0.157"
+    },
+    {
+      "bom-ref": "pkg:cargo/sha-crypt@0.6.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/password-hashes"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "sha-crypt",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/sha-crypt-0.6.0"
+        }
+      ],
+      "purl": "pkg:cargo/sha-crypt@0.6.0",
+      "type": "library",
+      "version": "0.6.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/sha2@0.11.3",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/hashes"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "sha2",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/sha2-0.11.3"
+        }
+      ],
+      "purl": "pkg:cargo/sha2@0.11.3",
+      "type": "library",
+      "version": "0.11.3"
+    },
+    {
+      "bom-ref": "pkg:cargo/shlex@2.0.1",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/comex/rust-shlex"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "shlex",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "build"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/shlex-2.0.1"
+        }
+      ],
+      "purl": "pkg:cargo/shlex@2.0.1",
+      "type": "library",
+      "version": "2.0.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/signal-hook-registry@1.4.9",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/vorner/signal-hook"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "signal-hook-registry",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/signal-hook-registry-1.4.9"
+        }
+      ],
+      "purl": "pkg:cargo/signal-hook-registry@1.4.9",
+      "type": "library",
+      "version": "1.4.9"
+    },
+    {
+      "bom-ref": "pkg:cargo/signature@3.0.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/traits"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "name": "signature",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "Apache-2.0 OR MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/signature-3.0.0"
+        }
+      ],
+      "purl": "pkg:cargo/signature@3.0.0",
+      "type": "library",
+      "version": "3.0.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/slab@0.4.12",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/tokio-rs/slab"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "name": "slab",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "target-specific-only"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/slab@0.4.12",
+      "type": "library",
+      "version": "0.4.12"
+    },
+    {
+      "bom-ref": "pkg:cargo/smallvec@1.16.6",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/smallvec/smallvec"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "smallvec",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/smallvec-1.16.6"
+        }
+      ],
+      "purl": "pkg:cargo/smallvec@1.16.6",
+      "type": "library",
+      "version": "1.16.6"
+    },
+    {
+      "bom-ref": "pkg:cargo/socket2@0.6.5",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang/socket2"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "socket2",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/socket2-0.6.5"
+        }
+      ],
+      "purl": "pkg:cargo/socket2@0.6.5",
+      "type": "library",
+      "version": "0.6.5"
+    },
+    {
+      "bom-ref": "pkg:cargo/subtle@2.6.1",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dalek-cryptography/subtle"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "BSD-3-Clause"
+        }
+      ],
+      "name": "subtle",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "BSD-3-Clause"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/subtle-2.6.1"
+        }
+      ],
+      "purl": "pkg:cargo/subtle@2.6.1",
+      "type": "library",
+      "version": "2.6.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/syn@2.0.119",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dtolnay/syn"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "syn",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/syn-2.0.119"
+        }
+      ],
+      "purl": "pkg:cargo/syn@2.0.119",
+      "type": "library",
+      "version": "2.0.119"
+    },
+    {
+      "bom-ref": "pkg:cargo/syn@3.0.10",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dtolnay/syn"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "syn",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/syn-3.0.10"
+        }
+      ],
+      "purl": "pkg:cargo/syn@3.0.10",
+      "type": "library",
+      "version": "3.0.10"
+    },
+    {
+      "bom-ref": "pkg:cargo/synstructure@0.13.2",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/mystor/synstructure"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "name": "synstructure",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/synstructure-0.13.2"
+        }
+      ],
+      "purl": "pkg:cargo/synstructure@0.13.2",
+      "type": "library",
+      "version": "0.13.2"
+    },
+    {
+      "bom-ref": "pkg:cargo/thiserror@2.0.21",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dtolnay/thiserror"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "thiserror",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/thiserror-2.0.21"
+        }
+      ],
+      "purl": "pkg:cargo/thiserror@2.0.21",
+      "type": "library",
+      "version": "2.0.21"
+    },
+    {
+      "bom-ref": "pkg:cargo/thiserror-impl@2.0.21",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dtolnay/thiserror"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "thiserror-impl",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/thiserror-impl-2.0.21"
+        }
+      ],
+      "purl": "pkg:cargo/thiserror-impl@2.0.21",
+      "type": "library",
+      "version": "2.0.21"
+    },
+    {
+      "bom-ref": "pkg:cargo/time@0.3.55",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/time-rs/time"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "time",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/time-0.3.55"
+        }
+      ],
+      "purl": "pkg:cargo/time@0.3.55",
+      "type": "library",
+      "version": "0.3.55"
+    },
+    {
+      "bom-ref": "pkg:cargo/time-core@0.1.9",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/time-rs/time"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "time-core",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/time-core-0.1.9"
+        }
+      ],
+      "purl": "pkg:cargo/time-core@0.1.9",
+      "type": "library",
+      "version": "0.1.9"
+    },
+    {
+      "bom-ref": "pkg:cargo/time-macros@0.2.32",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/time-rs/time"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "time-macros",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/time-macros-0.2.32"
+        }
+      ],
+      "purl": "pkg:cargo/time-macros@0.2.32",
+      "type": "library",
+      "version": "0.2.32"
+    },
+    {
+      "bom-ref": "pkg:cargo/tokio@1.54.1",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/tokio-rs/tokio"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "name": "tokio",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/tokio-1.54.1"
+        }
+      ],
+      "purl": "pkg:cargo/tokio@1.54.1",
+      "type": "library",
+      "version": "1.54.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/tokio-rustls@0.26.6",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rustls/tokio-rustls"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "tokio-rustls",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/tokio-rustls-0.26.6"
+        }
+      ],
+      "purl": "pkg:cargo/tokio-rustls@0.26.6",
+      "type": "library",
+      "version": "0.26.6"
+    },
+    {
+      "bom-ref": "pkg:cargo/typenum@1.20.1",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/paholg/typenum"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "typenum",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/typenum-1.20.1"
+        }
+      ],
+      "purl": "pkg:cargo/typenum@1.20.1",
+      "type": "library",
+      "version": "1.20.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/unicode-ident@1.0.27",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dtolnay/unicode-ident"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(MIT OR Apache-2.0) AND Unicode-3.0"
+        }
+      ],
+      "name": "unicode-ident",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "(MIT OR Apache-2.0) AND Unicode-3.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/unicode-ident-1.0.27"
+        }
+      ],
+      "purl": "pkg:cargo/unicode-ident@1.0.27",
+      "type": "library",
+      "version": "1.0.27"
+    },
+    {
+      "bom-ref": "pkg:cargo/untrusted@0.9.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/briansmith/untrusted"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "ISC"
+        }
+      ],
+      "name": "untrusted",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "ISC"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/untrusted-0.9.0"
+        }
+      ],
+      "purl": "pkg:cargo/untrusted@0.9.0",
+      "type": "library",
+      "version": "0.9.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/ureq@3.6.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/algesten/ureq"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "ureq",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/ureq-3.6.0"
+        }
+      ],
+      "purl": "pkg:cargo/ureq@3.6.0",
+      "type": "library",
+      "version": "3.6.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/ureq-proto@0.7.2",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/algesten/ureq-proto"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "ureq-proto",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/ureq-proto-0.7.2"
+        }
+      ],
+      "purl": "pkg:cargo/ureq-proto@0.7.2",
+      "type": "library",
+      "version": "0.7.2"
+    },
+    {
+      "bom-ref": "pkg:cargo/utf8-zero@0.8.1",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/algesten/utf8-zero"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "utf8-zero",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/utf8-zero-0.8.1"
+        }
+      ],
+      "purl": "pkg:cargo/utf8-zero@0.8.1",
+      "type": "library",
+      "version": "0.8.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/uuid@1.29.3",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/uuid-rs/uuid"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "name": "uuid",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "Apache-2.0 OR MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "target-specific-only"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/uuid@1.29.3",
+      "type": "library",
+      "version": "1.29.3"
+    },
+    {
+      "bom-ref": "pkg:cargo/wasi@0.11.1+wasi-snapshot-preview1",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/bytecodealliance/wasi"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT"
+        }
+      ],
+      "name": "wasi",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "target-specific-only"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/wasi@0.11.1+wasi-snapshot-preview1",
+      "type": "library",
+      "version": "0.11.1+wasi-snapshot-preview1"
+    },
+    {
+      "bom-ref": "pkg:cargo/wasm-bindgen@0.2.130",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/wasm-bindgen/wasm-bindgen"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "wasm-bindgen",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "target-specific-only"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/wasm-bindgen@0.2.130",
+      "type": "library",
+      "version": "0.2.130"
+    },
+    {
+      "bom-ref": "pkg:cargo/wasm-bindgen-macro@0.2.130",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/macro"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "wasm-bindgen-macro",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "target-specific-only"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/wasm-bindgen-macro@0.2.130",
+      "type": "library",
+      "version": "0.2.130"
+    },
+    {
+      "bom-ref": "pkg:cargo/wasm-bindgen-macro-support@0.2.130",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/wasm-bindgen/wasm-bindgen/tree/main/crates/macro-support"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "wasm-bindgen-macro-support",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "target-specific-only"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/wasm-bindgen-macro-support@0.2.130",
+      "type": "library",
+      "version": "0.2.130"
+    },
+    {
+      "bom-ref": "pkg:cargo/wasm-bindgen-shared@0.2.130",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/shared"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "wasm-bindgen-shared",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "target-specific-only"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/wasm-bindgen-shared@0.2.130",
+      "type": "library",
+      "version": "0.2.130"
+    },
+    {
+      "bom-ref": "pkg:cargo/winapi@0.3.9",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/retep998/winapi-rs"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "winapi",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT/Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "target-specific-only"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/winapi@0.3.9",
+      "type": "library",
+      "version": "0.3.9"
+    },
+    {
+      "bom-ref": "pkg:cargo/winapi-i686-pc-windows-gnu@0.4.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/retep998/winapi-rs"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "winapi-i686-pc-windows-gnu",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT/Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "target-specific-only"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/winapi-i686-pc-windows-gnu@0.4.0",
+      "type": "library",
+      "version": "0.4.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/winapi-x86_64-pc-windows-gnu@0.4.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/retep998/winapi-rs"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "winapi-x86_64-pc-windows-gnu",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT/Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "target-specific-only"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/winapi-x86_64-pc-windows-gnu@0.4.0",
+      "type": "library",
+      "version": "0.4.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/windows-link@0.2.1",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/microsoft/windows-rs"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "windows-link",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "target-specific-only"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/windows-link@0.2.1",
+      "type": "library",
+      "version": "0.2.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/windows-sys@0.52.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/microsoft/windows-rs"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "windows-sys",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "target-specific-only"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/windows-sys@0.52.0",
+      "type": "library",
+      "version": "0.52.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/windows-sys@0.61.2",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/microsoft/windows-rs"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "windows-sys",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "target-specific-only"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/windows-sys@0.61.2",
+      "type": "library",
+      "version": "0.61.2"
+    },
+    {
+      "bom-ref": "pkg:cargo/windows-targets@0.52.6",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/microsoft/windows-rs"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "windows-targets",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "target-specific-only"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/windows-targets@0.52.6",
+      "type": "library",
+      "version": "0.52.6"
+    },
+    {
+      "bom-ref": "pkg:cargo/windows_aarch64_gnullvm@0.52.6",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/microsoft/windows-rs"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "windows_aarch64_gnullvm",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "target-specific-only"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/windows_aarch64_gnullvm@0.52.6",
+      "type": "library",
+      "version": "0.52.6"
+    },
+    {
+      "bom-ref": "pkg:cargo/windows_aarch64_msvc@0.52.6",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/microsoft/windows-rs"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "windows_aarch64_msvc",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "target-specific-only"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/windows_aarch64_msvc@0.52.6",
+      "type": "library",
+      "version": "0.52.6"
+    },
+    {
+      "bom-ref": "pkg:cargo/windows_i686_gnu@0.52.6",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/microsoft/windows-rs"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "windows_i686_gnu",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "target-specific-only"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/windows_i686_gnu@0.52.6",
+      "type": "library",
+      "version": "0.52.6"
+    },
+    {
+      "bom-ref": "pkg:cargo/windows_i686_gnullvm@0.52.6",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/microsoft/windows-rs"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "windows_i686_gnullvm",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "target-specific-only"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/windows_i686_gnullvm@0.52.6",
+      "type": "library",
+      "version": "0.52.6"
+    },
+    {
+      "bom-ref": "pkg:cargo/windows_i686_msvc@0.52.6",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/microsoft/windows-rs"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "windows_i686_msvc",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "target-specific-only"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/windows_i686_msvc@0.52.6",
+      "type": "library",
+      "version": "0.52.6"
+    },
+    {
+      "bom-ref": "pkg:cargo/windows_x86_64_gnu@0.52.6",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/microsoft/windows-rs"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "windows_x86_64_gnu",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "target-specific-only"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/windows_x86_64_gnu@0.52.6",
+      "type": "library",
+      "version": "0.52.6"
+    },
+    {
+      "bom-ref": "pkg:cargo/windows_x86_64_gnullvm@0.52.6",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/microsoft/windows-rs"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "windows_x86_64_gnullvm",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "target-specific-only"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/windows_x86_64_gnullvm@0.52.6",
+      "type": "library",
+      "version": "0.52.6"
+    },
+    {
+      "bom-ref": "pkg:cargo/windows_x86_64_msvc@0.52.6",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/microsoft/windows-rs"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "windows_x86_64_msvc",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "target-specific-only"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/windows_x86_64_msvc@0.52.6",
+      "type": "library",
+      "version": "0.52.6"
+    },
+    {
+      "bom-ref": "pkg:cargo/x509-parser@0.18.1",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rusticata/x509-parser.git"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "x509-parser",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/x509-parser-0.18.1"
+        }
+      ],
+      "purl": "pkg:cargo/x509-parser@0.18.1",
+      "type": "library",
+      "version": "0.18.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/yasna@0.6.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/qnighy/yasna.rs"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "yasna",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/yasna-0.6.0"
+        }
+      ],
+      "purl": "pkg:cargo/yasna@0.6.0",
+      "type": "library",
+      "version": "0.6.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/zeroize@1.9.2",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/utils"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "name": "zeroize",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "Apache-2.0 OR MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/zeroize-1.9.2"
+        }
+      ],
+      "purl": "pkg:cargo/zeroize@1.9.2",
+      "type": "library",
+      "version": "1.9.2"
+    },
+    {
+      "bom-ref": "pkg:cargo/zmij@1.0.23",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dtolnay/zmij"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "name": "zmij",
+      "properties": [
+        {
+          "name": "nagiwrap:declared_license",
+          "value": "MIT"
+        },
+        {
+          "name": "nagiwrap:dependency_scope",
+          "value": "runtime"
+        },
+        {
+          "name": "nagiwrap:release_target_build_input",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        },
+        {
+          "name": "nagiwrap:in_product_cargo_lock",
+          "value": "true"
+        },
+        {
+          "name": "nagiwrap:license_bundle_directory",
+          "value": "THIRD_PARTY_LICENSES/zmij-1.0.23"
+        }
+      ],
+      "purl": "pkg:cargo/zmij@1.0.23",
+      "type": "library",
+      "version": "1.0.23"
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [
+        "pkg:cargo/asn1-rs-derive@0.6.0",
+        "pkg:cargo/asn1-rs-impl@0.2.0",
+        "pkg:cargo/asn1-rs@0.7.2",
+        "pkg:cargo/atomic-waker@1.1.2",
+        "pkg:cargo/autocfg@1.5.1",
+        "pkg:cargo/base64@0.23.1",
+        "pkg:cargo/base64ct@1.8.3",
+        "pkg:cargo/bcrypt@0.19.3",
+        "pkg:cargo/bit-vec@0.9.1",
+        "pkg:cargo/bitflags@2.13.2",
+        "pkg:cargo/blake2@0.11.0",
+        "pkg:cargo/block-buffer@0.12.1",
+        "pkg:cargo/blowfish@0.10.0",
+        "pkg:cargo/byteorder@1.5.1",
+        "pkg:cargo/bytes@1.12.2",
+        "pkg:cargo/cc@1.13.0",
+        "pkg:cargo/cfg-if@1.0.5",
+        "pkg:cargo/cipher@0.5.2",
+        "pkg:cargo/cmov@0.5.4",
+        "pkg:cargo/cpufeatures@0.3.1",
+        "pkg:cargo/crypto-common@0.2.2",
+        "pkg:cargo/ctutils@0.4.8",
+        "pkg:cargo/curve25519-dalek-derive@0.1.1",
+        "pkg:cargo/curve25519-dalek@5.1.0",
+        "pkg:cargo/data-encoding@2.11.1",
+        "pkg:cargo/der-parser@10.0.0",
+        "pkg:cargo/deranged@0.5.9",
+        "pkg:cargo/digest@0.11.3",
+        "pkg:cargo/displaydoc@0.2.7",
+        "pkg:cargo/ed25519-dalek@3.0.0",
+        "pkg:cargo/ed25519@3.0.0",
+        "pkg:cargo/errno@0.3.15",
+        "pkg:cargo/find-msvc-tools@0.1.17",
+        "pkg:cargo/futures-core@0.3.34",
+        "pkg:cargo/getrandom@0.2.17",
+        "pkg:cargo/getrandom@0.4.3",
+        "pkg:cargo/http-body@1.1.0",
+        "pkg:cargo/http@1.6.0",
+        "pkg:cargo/httparse@1.10.1",
+        "pkg:cargo/httpdate@1.0.3",
+        "pkg:cargo/hybrid-array@0.4.15",
+        "pkg:cargo/hyper-util@0.1.21",
+        "pkg:cargo/hyper@1.13.0",
+        "pkg:cargo/inout@0.2.6",
+        "pkg:cargo/itoa@1.0.19",
+        "pkg:cargo/lazy_static@1.5.1",
+        "pkg:cargo/libc@0.2.191",
+        "pkg:cargo/linux-raw-sys@0.12.1",
+        "pkg:cargo/listenfd@1.0.2",
+        "pkg:cargo/log@0.4.35",
+        "pkg:cargo/mcf@0.6.0",
+        "pkg:cargo/memchr@2.8.3",
+        "pkg:cargo/minimal-lexical@0.2.1",
+        "pkg:cargo/mio@1.2.5",
+        "pkg:cargo/nom@7.1.3",
+        "pkg:cargo/num-bigint@0.4.8",
+        "pkg:cargo/num-conv@0.2.2",
+        "pkg:cargo/num-integer@0.1.47",
+        "pkg:cargo/num-traits@0.2.19",
+        "pkg:cargo/oid-registry@0.8.1",
+        "pkg:cargo/once_cell@1.21.4",
+        "pkg:cargo/password-hash@0.6.1",
+        "pkg:cargo/pem@4.0.0",
+        "pkg:cargo/percent-encoding@2.3.2",
+        "pkg:cargo/pin-project-lite@0.2.19",
+        "pkg:cargo/powerfmt@0.2.1",
+        "pkg:cargo/proc-macro2@1.0.107",
+        "pkg:cargo/quote@1.0.47",
+        "pkg:cargo/rcgen@0.14.11",
+        "pkg:cargo/ring@0.17.14",
+        "pkg:cargo/rustc_version@0.4.1",
+        "pkg:cargo/rusticata-macros@4.1.0",
+        "pkg:cargo/rustix@1.1.6",
+        "pkg:cargo/rustls-pki-types@1.16.0",
+        "pkg:cargo/rustls-webpki@0.103.17",
+        "pkg:cargo/rustls@0.23.48",
+        "pkg:cargo/seccompiler@0.5.0",
+        "pkg:cargo/semver@1.0.28",
+        "pkg:cargo/serde@1.0.230",
+        "pkg:cargo/serde_core@1.0.230",
+        "pkg:cargo/serde_derive@1.0.230",
+        "pkg:cargo/serde_json@1.0.157",
+        "pkg:cargo/sha-crypt@0.6.0",
+        "pkg:cargo/sha2@0.11.3",
+        "pkg:cargo/shlex@2.0.1",
+        "pkg:cargo/signal-hook-registry@1.4.9",
+        "pkg:cargo/signature@3.0.0",
+        "pkg:cargo/smallvec@1.16.6",
+        "pkg:cargo/socket2@0.6.5",
+        "pkg:cargo/subtle@2.6.1",
+        "pkg:cargo/syn@2.0.119",
+        "pkg:cargo/syn@3.0.10",
+        "pkg:cargo/synstructure@0.13.2",
+        "pkg:cargo/thiserror-impl@2.0.21",
+        "pkg:cargo/thiserror@2.0.21",
+        "pkg:cargo/time-core@0.1.9",
+        "pkg:cargo/time-macros@0.2.32",
+        "pkg:cargo/time@0.3.55",
+        "pkg:cargo/tokio-rustls@0.26.6",
+        "pkg:cargo/tokio@1.54.1",
+        "pkg:cargo/typenum@1.20.1",
+        "pkg:cargo/unicode-ident@1.0.27",
+        "pkg:cargo/untrusted@0.9.0",
+        "pkg:cargo/ureq-proto@0.7.2",
+        "pkg:cargo/ureq@3.6.0",
+        "pkg:cargo/utf8-zero@0.8.1",
+        "pkg:cargo/x509-parser@0.18.1",
+        "pkg:cargo/yasna@0.6.0",
+        "pkg:cargo/zeroize@1.9.2",
+        "pkg:cargo/zmij@1.0.23"
+      ],
+      "ref": "pkg:cargo/nagiwrap@0.1.0"
+    }
+  ],
+  "metadata": {
+    "component": {
+      "bom-ref": "pkg:cargo/nagiwrap@0.1.0",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "name": "nagiwrap",
+      "properties": [
+        {
+          "name": "nagiwrap:product_license",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "nagiwrap:publish",
+          "value": "false"
+        },
+        {
+          "name": "nagiwrap:release_target",
+          "value": "x86_64-unknown-linux-musl"
+        }
+      ],
+      "purl": "pkg:cargo/nagiwrap@0.1.0",
+      "type": "application",
+      "version": "0.1.0"
+    },
+    "properties": [
+      {
+        "name": "nagiwrap:lockfile_sha256",
+        "value": "6a98ed267a837fdaa2bdc2705174e06a55b9f6a76a3be7be3614ae97547fabd4"
+      },
+      {
+        "name": "nagiwrap:release_target",
+        "value": "x86_64-unknown-linux-musl"
+      },
+      {
+        "name": "nagiwrap:scope_definitions",
+        "value": "Scope values are recorded in nagiwrap:dependency_scope. runtime/build come from the release target resolve graph (nagiwrap:release_target) of the product Cargo.lock; dev-test is the dev-dependency class (zero packages here); target-specific-only packages are present in Cargo.lock but excluded from the release target resolve graph. Fuzzing-only crates from fuzz/ and the separate tools/dbgen crate are not in this SBOM. License expressions are the package metadata expressions with '/' normalized to ' OR ' for SPDX JSON compatibility; the original is in nagiwrap:declared_license. The license text bundle is in THIRD_PARTY_LICENSES/ and covers all build-input packages for the release target."
+      },
+      {
+        "name": "nagiwrap:runtime_dependency_count",
+        "value": "104"
+      },
+      {
+        "name": "nagiwrap:build_dependency_count",
+        "value": "6"
+      },
+      {
+        "name": "nagiwrap:dev_test_dependency_count",
+        "value": "0"
+      },
+      {
+        "name": "nagiwrap:target_specific_only_count",
+        "value": "29"
+      },
+      {
+        "name": "nagiwrap:fuzz_dependencies_excluded",
+        "value": "true"
+      },
+      {
+        "name": "nagiwrap:dbgen_separate_not_distributed",
+        "value": "true"
+      }
+    ],
+    "timestamp": "2026-12-16T18:38:24Z"
+  },
+  "specVersion": "1.5",
+  "version": 1
+}

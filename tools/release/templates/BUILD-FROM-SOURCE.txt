@@ -1,0 +1,77 @@
+Reproducible build instructions (Linux x86_64, musl static)
+===========================================================
+
+This package was built from source revision @COMMIT@ with the locked
+Cargo.lock (SHA-256 @LOCK_SHA256@). The build is offline and reproducible:
+two independent fresh workspaces A and B from the formal source archive
+produce identical binaries with the fixed audited binary SHA-256 below.
+
+GitHub repository (normal build)
+--------------------------------
+The GitHub repository for this release is kept lightweight and does NOT
+contain vendor/. Its .cargo/config.toml is not configured for offline
+vendoring. A normal build from a GitHub clone fetches the exact locked crates
+from crates.io (network access or an existing Cargo cache is required):
+  cargo build --release --locked --target @TARGET@
+This is supported for normal development/build use. Crate source paths from
+the registry differ from the vendored source archive, so a normal GitHub-clone
+binary is not expected to be byte-identical to the formal release binary.
+For the formal reproducible binary, use the formal source archive and the
+offline commands below.
+
+Build inputs (formal source archive)
+------------------------------------
+- Source archive: @SOURCE_ARCHIVE_NAME@
+  (SHA-256 @SOURCE_ARCHIVE_SHA256@), source revision @COMMIT@ plus complete
+  vendor/ and offline .cargo/config.toml (crates.io replaced by vendor/).
+- Toolchain: @RUSTC_VERSION@ (@RUSTC_HOST@), @CARGO_VERSION@, target
+  @TARGET@ installed.
+- C toolchain for the musl target: @CC_VERSION@; ar (binutils @BINUTILS_VERSION@).
+  Environment: CC_x86_64_unknown_linux_musl=gcc and
+  AR_x86_64_unknown_linux_musl=ar; Cargo profile release uses LTO and
+  codegen-units=1 (from Cargo.toml).
+- SOURCE_DATE_EPOCH=@SOURCE_DATE_EPOCH@ (fixed build timestamp recorded in
+  SOURCE-INFO.txt for reproducing the existing release binary; set it before
+  building).
+- No network access is needed when vendor/ and its .cargo/config.toml are
+  present; pass --offline and --locked so neither the lockfile nor the
+  registry is changed.
+
+Commands
+--------
+  # In two independent fresh extractions A and B of the formal source archive
+  # (do not reuse target/):
+  export SOURCE_DATE_EPOCH=@SOURCE_DATE_EPOCH@
+  export CC_x86_64_unknown_linux_musl=gcc
+  export AR_x86_64_unknown_linux_musl=ar
+  unset RUSTFLAGS CARGO_BUILD_RUSTFLAGS CARGO_ENCODED_RUSTFLAGS CFLAGS
+  RUSTFLAGS="--remap-path-prefix=$PWD=/build/nagiwrap --remap-path-prefix=$HOME/.cargo=/cargo" \
+    cargo build --release --locked --offline --target @TARGET@
+  sha256sum target/@TARGET@/release/nagiwrap
+
+Expected output
+---------------
+Binary size: @BINARY_SIZE@ bytes
+Binary SHA-256: @BINARY_SHA256@
+ELF: @ELF_SUMMARY@
+The binary has no PT_INTERP and no DT_NEEDED entries and no GLIBC symbol
+version dependency (statically linked musl build); it runs on Linux x86_64
+without a dynamic libc.
+
+Reproducibility check
+---------------------
+Build in two independent fresh workspaces A and B with different absolute
+paths, compare the outputs byte for byte (`cmp A/nagiwrap B/nagiwrap`) and
+against the SHA-256 above. The remap options replace local build and cargo
+paths with /build/nagiwrap and /cargo so local paths do not enter debug
+info, panic locations or strings. No local user, host name or secret is
+present in the binary or distribution files.
+
+Verification helper
+-------------------
+The distribution can be checked by unpacking it into a fresh directory and
+running the @VERIFY_KIND@ steps in VERIFYING.txt; the repository's
+tools/release/verify_dist.py checks archive contents, SBOM and license-bundle
+consistency for the same release target (@TARGET@), the embedded snapshot
+transparency copy (including equality with the bytes embedded in the binary),
+SHA256SUMS and local-path/secret absence.

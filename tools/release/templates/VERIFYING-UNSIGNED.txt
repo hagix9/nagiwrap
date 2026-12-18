@@ -1,0 +1,46 @@
+Verifying an unsigned Nagiwrap distribution package
+===================================================
+
+This package is unsigned. It contains no minisign signature, no public key
+(no KEYS/ directory) and no production or synthetic test signing key.
+SHA256SUMS provides integrity/consistency checking only; it is not a
+cryptographic signature and does not by itself prove who produced the package.
+Do not describe or treat this package as signed or signature-verified.
+
+Package status: @PACKAGE_STATUS@
+Release target: @TARGET@
+
+1. Check the checksum manifest
+   Linux:   sha256sum -c SHA256SUMS
+   macOS:   shasum -a 256 -c SHA256SUMS
+   Every listed file, including the nagiwrap binary, SBOM, license files,
+   vuln-snapshot.json / VULN-SNAPSHOT-README.txt, ATTRIBUTION and
+   instructions, must report OK. Missing or changed files are a verification
+   failure; do not run the binary. The snapshot copy is checked by the same
+   manifest as the binary; the binary uses the snapshot compiled into it and
+   never reads a writable copy from the filesystem.
+
+2. No signature verification step
+   This package has no SHA256SUMS.minisig, no KEYS/ directory and no archive
+   .minisig. Do not claim that a signature verification succeeded. If a file
+   named SHA256SUMS.minisig, a KEYS/ directory or a TEST-KEY-WARNING.txt file
+   is present in a package labelled unsigned, treat that package as invalid
+   and obtain a fresh copy from the official source.
+
+3. Verify downloaded archive integrity out of band (when available)
+   If the project publishes an independently authenticated SHA-256 value for
+   the distribution archive, compare it with:
+     sha256sum nagiwrap-@VERSION@-linux-x86_64.tar.gz
+   Then extract the archive into a new directory and repeat step 1.
+   Without an out-of-band value, SHA256SUMS can detect accidental corruption
+   or inconsistent files inside the archive, but cannot establish authenticity.
+
+4. Inspect contents before use
+   The only executable file in this package is ./nagiwrap. No image, font,
+   recording, Nagios file or private key is part of the package. Check
+   SBOM.cdx.json / SBOM-README.txt for dependency scope and
+   THIRD_PARTY_LICENSES/ for the license texts of the release target
+   (@TARGET@) runtime and build dependencies. VULN-SNAPSHOT-README.txt and
+   vuln-snapshot.json describe the embedded vulnerability snapshot, its
+   baseline, incomplete coverage, sources, licenses and attribution; absence
+   of a record is not a safety claim.

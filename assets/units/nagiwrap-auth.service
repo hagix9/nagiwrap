@@ -1,0 +1,70 @@
+# Installed by `nagiwrap apply` (Phase 4-2) from the reviewed Phase 3 unit.
+# Managed by the change ledger: `nagiwrap rollback` / `nagiwrap uninstall`
+# handle it. A local edit is reported as drift.
+[Unit]
+Description=Nagiwrap authentication
+Requires=nagiwrap-web.socket
+After=nagiwrap-web.socket
+StartLimitIntervalSec=120s
+StartLimitBurst=60
+
+[Service]
+Type=simple
+# The outer limit of a process that cannot end itself (P3-3-R1-B01): the
+# process connects once to the notify socket before its filters and writes
+# WATCHDOG=1 on it while its monitor is healthy. systemd kills it (SIGABRT,
+# then SIGKILL after TimeoutStopSec=3) when the notifications stop, also
+# while it is stopped, and Restart=always starts it again.
+NotifyAccess=main
+WatchdogSec=4s
+ExecStart=/usr/local/libexec/nagiwrap/nagiwrap __auth --config /etc/nagiwrap/web.conf
+User=nagiwrap-auth
+Group=nagiwrap-auth
+# Read access to the Nagios passwd file (root:apache 0640). O-P3-01:
+# supplementary groups are set per service by the generated unit.
+SupplementaryGroups=apache
+# --- network: none ---
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+# --- privileges ---
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=seccomp
+SystemCallFilter=~@privileged @resources @mount @swap @reboot @module @raw-io @clock @cpu-emulation @debug @obsolete
+# --- file system ---
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ReadOnlyPaths=/etc/nagiwrap
+InaccessiblePaths=-/var/spool/nagios -/var/log/nagios -/var/lib/nagios -/usr/lib64/nagios/cgi-bin -/var/lib/nagiwrap
+UMask=0077
+# --- resources ---
+LimitNOFILE=64
+TasksMax=16
+MemoryMax=128M
+LimitCORE=0
+TimeoutStopSec=3
+KillMode=mixed
+Restart=always
+RestartSec=1s
+RestartPreventExitStatus=1 2 SIGSYS
+
+[Install]
+WantedBy=multi-user.target

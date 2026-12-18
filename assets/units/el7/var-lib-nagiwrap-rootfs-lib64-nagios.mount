@@ -1,0 +1,10 @@
+# Nagiwrap EL7 view root (Phase 4-2-EL7): hides the Nagios plugins under the loader bind.
+# Installed and removed by `nagiwrap apply` / `uninstall` (change ledger). systemd 219.
+[Unit]
+Description=Nagiwrap EL7 view root: /lib64/nagios
+
+[Mount]
+What=tmpfs
+Where=/var/lib/nagiwrap/rootfs/lib64/nagios
+Type=tmpfs
+Options=mode=0755,size=64k,nosuid,nodev,noexec

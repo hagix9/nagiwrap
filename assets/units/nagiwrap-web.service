@@ -1,0 +1,78 @@
+# Installed by `nagiwrap apply` (Phase 4-2) from the reviewed Phase 3 unit.
+# Managed by the change ledger: `nagiwrap rollback` / `nagiwrap uninstall`
+# handle it. A local edit is reported as drift.
+[Unit]
+Description=Nagiwrap web
+Requires=nagiwrap-web.socket nagiwrap-tls-stage.service
+Wants=nagiwrap-cmd.socket
+After=nagiwrap-web.socket nagiwrap-tls-stage.service nagiwrap-cmd.socket
+# A start failure that does not go away is not retried forever (with
+# RestartSec=2s the default limit of 5 starts in 10 s is never reached).
+StartLimitIntervalSec=60s
+StartLimitBurst=5
+
+[Service]
+Type=simple
+ExecStart=/usr/local/libexec/nagiwrap/nagiwrap __web --config /etc/nagiwrap/web.conf
+# `nagiwrap tls reload` reaches the web only through `systemctl reload
+# nagiwrap-web.service`: systemd signals the main process it tracks
+# (P3-2-R1, P3-2-B02); the web's status file is never used to pick a pid.
+ExecReload=/bin/kill -HUP $MAINPID
+User=nagiwrap-web
+Group=nagiwrap-web
+# The TLS key generation is readable by this group only (root:<tls_group> 0640,
+# tls_group = this group). O-P3-01: supplementary groups are set per
+# service by the generated unit; the web needs none.
+# --- outbound network ban (P3-1-B01) ---
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+# --- privileges ---
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+# SecureBits= is not used: systemd 239 (EL8) applies it after the empty
+# bounding set has removed CAP_SETPCAP and the start fails at step
+# SECUREBITS (seen on Rocky Linux 8 in Phase 3-2-R1; 252 and 257 accept
+# it). Not root, no capabilities and no_new_privs are checked by the web
+# itself at every start.
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=seccomp
+SystemCallFilter=~@privileged @resources @mount @swap @reboot @module @raw-io @clock @cpu-emulation @debug @obsolete
+# --- file system ---
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RuntimeDirectory=nagiwrap-web
+RuntimeDirectoryMode=0750
+ReadOnlyPaths=/var/lib/nagiwrap/tls /etc/nagiwrap
+InaccessiblePaths=-/etc/nagios -/var/spool/nagios -/var/log/nagios -/var/lib/nagios -/usr/lib64/nagios/cgi-bin
+UMask=0077
+# --- resources ---
+LimitNOFILE=1024
+TasksMax=64
+MemoryMax=256M
+TimeoutStopSec=15
+KillMode=mixed
+# Exit 0 after SIGTERM (a stop); 1 = could not start, 3 = ended without a
+# stop request (P3-2-B04): both are failures and restart the service.
+# At most 5 starts in 60 s ([Unit] StartLimit*), then the unit stays failed.
+Restart=on-failure
+RestartSec=2s
+
+[Install]
+WantedBy=multi-user.target

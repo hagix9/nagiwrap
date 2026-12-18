@@ -1,0 +1,64 @@
+# Installed by `nagiwrap apply` (Phase 4-2) from the reviewed Phase 3 unit.
+# Managed by the change ledger: `nagiwrap rollback` / `nagiwrap uninstall`
+# handle it. A local edit is reported as drift.
+[Unit]
+Description=Nagiwrap external command helper
+Requires=nagiwrap-cmd.socket
+After=nagiwrap-cmd.socket
+StartLimitIntervalSec=120s
+StartLimitBurst=60
+
+[Service]
+Type=simple
+ExecStart=/usr/local/libexec/nagiwrap/nagiwrap __cmd --config /etc/nagiwrap/web.conf
+User=nagiwrap-cmd
+Group=nagiwrap-cmd
+SupplementaryGroups=nagios
+# --- network: none ---
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+# --- privileges ---
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=seccomp
+SystemCallFilter=~@privileged @resources @mount @swap @reboot @module @raw-io @clock @cpu-emulation @debug @obsolete
+# --- file system ---
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ReadOnlyPaths=/etc/nagiwrap /etc/nagios /var/spool/nagios /var/cache/nagios
+# the one writable place: the command FIFO directory (the FIFO itself is
+# opened O_WRONLY by the helper after its type/owner/mode checks)
+ReadWritePaths=/var/spool/nagios/cmd
+InaccessiblePaths=-/etc/nagios/passwd -/etc/nagios/private -/var/log/nagios -/var/lib/nagios
+UMask=0077
+# --- resources ---
+LimitNOFILE=64
+TasksMax=8
+MemoryMax=256M
+LimitCORE=0
+TimeoutStopSec=3
+KillMode=mixed
+Restart=always
+RestartSec=1s
+RestartPreventExitStatus=1 2 SIGSYS
+
+[Install]
+WantedBy=multi-user.target

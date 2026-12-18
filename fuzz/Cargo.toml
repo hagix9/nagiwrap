@@ -1,0 +1,58 @@
+[package]
+name = "nagiwrap-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+nagiwrap = { path = ".." }
+
+[profile.release]
+debug = 1
+overflow-checks = true
+
+[[bin]]
+name = "db_parser"
+path = "fuzz_targets/db_parser.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "signed_revocation"
+path = "fuzz_targets/signed_revocation.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ipc_messages"
+path = "fuzz_targets/ipc_messages.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "cgi_request"
+path = "fuzz_targets/cgi_request.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "config_ledger"
+path = "fuzz_targets/config_ledger.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "snapshot_parser"
+path = "fuzz_targets/snapshot_parser.rs"
+test = false
+doc = false
+bench = false

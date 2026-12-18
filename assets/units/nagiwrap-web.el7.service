@@ -1,0 +1,53 @@
+# Installed by `nagiwrap apply` (Phase 4-2-EL7) from the reviewed Phase 3
+# EL7 candidate. Managed by the change ledger: `nagiwrap rollback` /
+# `nagiwrap uninstall` handle it. A local edit is reported as drift.
+#
+# EL7 (CentOS 7, systemd 219, kernel 3.10): only directives systemd 219
+# implements are written; nothing newer is written and left ignored.
+# systemd 219 on CentOS 7 is built without seccomp: SystemCallArchitectures=
+# and RestrictAddressFamilies= are accepted with no effect and are never
+# counted. The web's own seccomp filters and self-check (the same code on
+# every OS) decide whether it starts. SecureBits= is not used (systemd 219
+# fails the start at step SECUREBITS after the empty bounding set).
+# Every mount made here is on a directory: on EL7's kernel a rename onto a
+# path that is a mount point in any namespace fails (EBUSY).
+[Unit]
+Description=Nagiwrap web (EL7)
+Requires=nagiwrap-web.socket nagiwrap-tls-stage.service
+Wants=nagiwrap-cmd.socket
+After=nagiwrap-web.socket nagiwrap-tls-stage.service nagiwrap-cmd.socket
+
+[Service]
+Type=simple
+ExecStart=/usr/local/libexec/nagiwrap/nagiwrap __web --config /etc/nagiwrap/web.conf
+ExecReload=/bin/kill -HUP $MAINPID
+User=nagiwrap-web
+Group=nagiwrap-web
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RuntimeDirectory=nagiwrap-web
+RuntimeDirectoryMode=0750
+# the verified HTML copies (/var/lib/nagiwrap/el7/html) stay readable; the
+# Nagios configuration, state, logs and the RPM CGIs are not visible
+ReadOnlyDirectories=/var/lib/nagiwrap/tls /etc/nagiwrap /var/lib/nagiwrap/el7
+InaccessibleDirectories=-/etc/nagios -/var/spool/nagios -/var/log/nagios -/var/lib/nagios -/usr/lib64/nagios -/var/lib/nagiwrap/rootfs
+UMask=0077
+LimitNOFILE=1024
+MemoryLimit=256M
+TimeoutStopSec=15
+KillMode=mixed
+# systemd 219 reads the start limit in [Service]
+Restart=on-failure
+RestartSec=2s
+StartLimitInterval=60s
+StartLimitBurst=5
+
+[Install]
+WantedBy=multi-user.target
