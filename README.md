@@ -3,7 +3,7 @@
 既存の Nagios Core（EPEL）を対象とする、最小限のセキュリティラッパーです。
 **導入しても Nagios、外しても Nagios** を原点とし、既存の Nagios の監視・通知・履歴・設定・プラグインの運用を維持したまま、Apache / PHP を公開経路から外して Rust 製の代替機構で運用を継続します。
 
-バージョン **0.1.1** の署名なしリリース候補です。本候補の配布物は**署名なし**で、`SHA256SUMS` による整合性検証のみを提供します。独立監査および Owner 承認前の公開は行っていません。
+バージョン **0.1.1** の正式公開版です。本バージョンの正式配布物は**署名なし**で、`SHA256SUMS` による整合性検証のみを提供します。
 
 > 導入しても Nagios、外しても Nagios。
 
@@ -17,13 +17,24 @@ Nagiwrap は新しい監視製品や総合セキュリティ製品ではなく�
 - **導入・復帰・解除**: `plan`（読み取り専用の事前確認）、`apply`、`rollback`、`uninstall`。すべて管理者の明示操作で行い、自動切り替え・自動 rollback は行いません。
 - **HTTPS 公開経路と認証**: Rust 製 HTTPS サーバー、Nagios の `passwd` を使うログイン、メモリ上のセッション、CSRF 対策、回数制限、`nagiwrap-auth` による認証分離。
 - **CGI 実行基盤**: 読み取り専用 Nagios CGI（13 種）を隔離された view プロセスで実行。EL8〜10 では専用 mount namespace 内で、SSI ディレクトリが存在するときは空の読み取り専用 tmpfs に置き換え、起動時に存在しないときは HTML 親ディレクトリを読み取り専用 tmpfs で覆って既存項目を読み取り専用 bind mount し `ssi` を除くことで、起動後にホストへ SSI が作成・変更されても CGI から参照・実行できないようにします（EL7 は検証済み HTML コピーから SSI を除外）。`cmd.cgi` は既存バイナリを実行せず、安全な Rust 代替（GET は確認画面、POST で確定）を提供します。
+- **SSI 不在時の HTML shadow の制約（EL8〜10）**: ホストの SSI ディレクトリが存在しない状態で view を起動した場合、ホスト側 HTML 親ディレクトリ直下の項目の追加・置換は view の再起動まで反映されない場合があります。対応は既存の正式運用手順（`nagiwrap status` / `nagiwrap guide` の案内、必要に応じて root での `nagiwrap apply`）に従ってください。ホスト側の既存 SSI ディレクトリ・ファイルは変更・削除しないでください。SSI 隔離は維持されます。
 - **同梱の脆弱性・対処スナップショット**: 基準日 2026-12-06、15 CVE / 128 レコード、鮮度 90 日。DB・鍵・ネットワーク・利用者登録なしでオフライン確認できます。
 - **任意の署名済み脆弱性 DB**: `db status` / `db verify` / `db import` / `db update --url`。既存の署名・失効・DB 検証機構は維持していますが、本番の DB 鍵・配信は未整備・保留です。
 
 ## 対応環境
 
 - **対象 OS（x86_64）**: CentOS 7、Rocky Linux 8 / 9 / 10。
-  - 仮想マシンでの受入は v0.1.0 で CentOS 7.9、Rocky Linux 8.10 / 9.9 / 10.3 で実施しています。v0.1.1 では Rocky Linux 8.10 / 9.9 / 10.3 で受入を実施し、CentOS 7.9 の v0.1.1 再受入は未実施（NOT VERIFIED）です。
+  - 仮想マシンでの受入は v0.1.0 で CentOS 7.9、Rocky Linux 8.10 / 9.9 / 10.3 で実施しています。v0.1.1 でも 4 OS で受入を実施し、合計 2,091 PASS / 0 FAIL です。
+
+    | OS | PASS | FAIL |
+    |---|---:|---:|
+    | CentOS 7.9 | 454 | 0 |
+    | Rocky Linux 8.10 | 545 | 0 |
+    | Rocky Linux 9.9 | 546 | 0 |
+    | Rocky Linux 10.3 | 546 | 0 |
+    | 合計 | 2,091 | 0 |
+
+    Rocky Linux 8.10 の既存 NOTE 1 件（v0.1.0 の EL8 SSI 警告が再現せず）は保持しています。EL7（CentOS 7.9）は既存の検証済みコピー方式を維持しており、v0.1.0 の SSI 警告は再現しませんでした（NOTE）。
   - **RHEL 7 / 8 / 9 / 10 は実機未確認**です。Rocky Linux の結果を RHEL の検証済み結果とは扱いません。CentOS 7 は EOL であり、OS の更新は提供されません。
 - **対象ホスト**: Nagios 専用ホスト。Apache を他の用途にも使っている場合や、専用ホストであることを確認できない場合、`apply` は変更前に拒否します。
 - **SELinux / auditd**: Enforcing / Permissive / Disabled のいずれでも利用でき、auditd や追加 RPM を必須としません。必要な隔離は systemd と seccomp で成立させ、分離が成立しない環境では `apply` を拒否します。SELinux のモードや auditd の設定は変更しません。

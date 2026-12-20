@@ -4,7 +4,7 @@
 
 ## 1. 前提と確認事項
 
-- 対象 OS（x86_64）は CentOS 7、Rocky Linux 8 / 9 / 10 です。RHEL 7 / 8 / 9 / 10 は実機未確認であり、Rocky Linux の結果を RHEL の検証済みとは扱いません。CentOS 7 は EOL です。
+- 対象 OS（x86_64）は CentOS 7、Rocky Linux 8 / 9 / 10 です。v0.1.1 では CentOS 7.9、Rocky Linux 8.10 / 9.9 / 10.3 の 4 OS で実機受入を実施しています（合計 2,091 PASS / 0 FAIL）。RHEL 7 / 8 / 9 / 10 は実機未確認であり、Rocky Linux の結果を RHEL の検証済みとは扱いません。CentOS 7 は EOL です。
 - Nagios 専用ホストを対象とします。Apache を他の用途にも使っている場合や、専用ホストであることを確認できない場合、`nagiwrap apply` は変更前に拒否します。
 - 既存の Nagios の監視・通知・履歴・設定・プラグインは維持されます。Nagiwrap は Apache / PHP を公開経路から外しますが、RPM のアンインストールや更新の妨げはしません。
 - 導入前の状態を確認し、必要に応じて管理者の責任でバックアップを取得してください。操作は管理者の明示的な CLI 実行でのみ行われ、自動切り替え・自動 rollback はありません。
@@ -59,6 +59,7 @@
 
 - `yum update` / `dnf upgrade` による Nagios、Apache、PHP、systemd などの RPM 更新は継続できます。Nagiwrap は更新前後に操作を要求せず、Apache の mask も維持します。Apache の mask は RPM のファイルではないため、通常の更新で消えません。
 - Nagios や関連パッケージの更新後、CGI の元ファイルや設定の権限が変わった場合は、`nagiwrap status` が「CGI更新が必要」や理由を示します。未確認の CGI は実行せず、Apache は mask したままにします。回復は root で `nagiwrap apply` を実行し、現在の RPM を署名と digest で確認したうえで写しや権限を整えます（その間 CGI 画面は一時的に 503 になります）。Nagios は再起動されず、Apache も公開されません。
+- SSI ディレクトリが存在しない状態で起動した view では、ホスト側 HTML 親ディレクトリ直下の項目の追加・置換が view の再起動まで反映されない場合があります。この場合も既存の正式運用手順（`nagiwrap status` / `nagiwrap guide` の案内、必要に応じて root での `nagiwrap apply`）に従ってください。ホスト側の既存 SSI ディレクトリ・ファイルは変更・削除しないでください。SSI 隔離は維持されます。
 - Nagiwrap 自身の更新は、新しいバイナリを配置して root で `nagiwrap apply` を実行します（refresh）。導入済みのバイナリと unit を置き換え、Apache の mask は外しません。更新中は短時間応答が止まることがあります。古いバイナリのプロセスが残る場合は完了を記録しません。中断した場合は `nagiwrap apply` の再実行で回復します。
 - 更新できるのは構成が同じ版どうしです。構成の変わる版への更新は、何も変えずに拒否して現在の保護を維持します。更新手順として `uninstall` してから `apply` しないでください（その間 Apache が公開されます）。
 - 新しいバイナリの真正性は、root で実行する前に配布元の公開値と `SHA256SUMS` を照合してください。Nagiwrap は自分自身を検証しません。正式配布物は署名なしのため、`SHA256SUMS` は整合性確認であり暗号学的署名ではありません。

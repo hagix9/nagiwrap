@@ -13,7 +13,7 @@ Nagiwrap は、既存の Nagios Core（EPEL）を安全に使い続けるため�
 
 ## 2. 対応環境と検証範囲
 
-- **対象 OS（x86_64）**: CentOS 7、Rocky Linux 8 / 9 / 10。仮想マシンでの受入は v0.1.0 で CentOS 7.9、Rocky Linux 8.10 / 9.9 / 10.3 で実施しています。v0.1.1 では Rocky Linux 8.10 / 9.9 / 10.3 で受入を実施し、CentOS 7.9 の v0.1.1 再受入は未実施（NOT VERIFIED）です。
+- **対象 OS（x86_64）**: CentOS 7、Rocky Linux 8 / 9 / 10。仮想マシンでの受入は v0.1.0 で CentOS 7.9、Rocky Linux 8.10 / 9.9 / 10.3 で実施しています。v0.1.1 でも 4 OS で受入を実施し、合計 2,091 PASS / 0 FAIL です（CentOS 7.9 454、Rocky Linux 8.10 545、Rocky Linux 9.9 546、Rocky Linux 10.3 546、FAIL 0）。Rocky Linux 8.10 の既存 NOTE 1 件（v0.1.0 の EL8 SSI 警告が再現せず）は保持しています。EL7（CentOS 7.9）は既存の検証済みコピー方式を維持しており、v0.1.0 の SSI 警告は再現しませんでした（NOTE）。
 - **RHEL 7 / 8 / 9 / 10**: 実機未確認です。Rocky Linux の結果を RHEL の検証済み結果とは扱いません。
 - **CentOS 7**: 上流サポート終了（EOL）であり、OS の更新は提供されません。Nagiwrap は OS 更新を前提にせず既存 Nagios を守ることを目的にしますが、OS 全体の脆弱性を解消しません。
 - **Nagios 専用ホスト**: Apache を他の用途にも使うホストや、専用ホストであることを確認できないホストでは `apply` を変更前に拒否します。
@@ -66,7 +66,7 @@ Nagiwrap は、既存の Nagios Core（EPEL）を安全に使い続けるため�
 ## 5. セキュリティ機構の概要
 
 - **権限分離**: Web サーバー、認証（`nagiwrap-auth`）、CGI view、外部コマンド helper（`nagiwrap-cmd`）、TLS 切替を systemd の unit と専用アカウントで分離します。`passwd` を読むのは認証プロセスだけです。
-- **CGI の隔離**: 読み取り専用 Nagios CGI（13 種）は view プロセスで実行し、seccomp、ファイル可視性の制限、権限、EL7 では systemd mount unit と検証済み写し・manifest 照合（SSI は写しから除外）、EL8〜10 では専用 PID namespace と procfs、および専用 mount namespace 内で、SSI ディレクトリが存在するときは空の読み取り専用 tmpfs に置き換え、起動時に存在しないときは HTML 親ディレクトリを読み取り専用 tmpfs で覆って既存項目を読み取り専用 bind mount し `ssi` を除く隔離により保護します（起動後にホストへ SSI が作成・変更されても view からは見えません）。SSI 親ディレクトリの所有者・権限異常、シンボリックリンク・非ディレクトリ、未対応の項目、mount 検証失敗時は view の起動を拒否します（fail closed）。CGI は同時に 1 つだけ実行します。
+- **CGI の隔離**: 読み取り専用 Nagios CGI（13 種）は view プロセスで実行し、seccomp、ファイル可視性の制限、権限、EL7 では systemd mount unit と検証済み写し・manifest 照合（SSI は写しから除外）、EL8〜10 では専用 PID namespace と procfs、および専用 mount namespace 内で、SSI ディレクトリが存在するときは空の読み取り専用 tmpfs に置き換え、起動時に存在しないときは HTML 親ディレクトリを読み取り専用 tmpfs で覆って既存項目を読み取り専用 bind mount し `ssi` を除く隔離により保護します（起動後にホストへ SSI が作成・変更されても view からは見えません）。SSI 親ディレクトリの所有者・権限異常、シンボリックリンク・非ディレクトリ、未対応の項目、mount 検証失敗時は view の起動を拒否します（fail closed）。ホスト側の既存 SSI ディレクトリ・ファイルは変更・削除しません。CGI は同時に 1 つだけ実行します。
 - **外部コマンド**: 既存の `cmd.cgi` バイナリは実行せず、Rust 製の安全な代替を使用します。GET は確認画面のみ、POST で確定し、FIFO へ書き込むのは専用の cmd ヘルパーだけです。認可は Nagios 設定（`cgi.cfg` / `objects.cache`）を操作直前に再判定します。シャットダウン・再起動など一部の操作は未対応です。
 - **HTTPS とセッション**: Rust 製 HTTPS サーバーは HTTP/1.1 のみを提供し、Host 検証、セッション、CSRF 対策、回数制限、TLS 証明書の世代管理と `nagiwrap tls reload` を備えます。Web プロセスは製品自身の seccomp によりソケット作成・外向き通信を制限します。
 - **設定の信頼性**: 認可に使う `cgi.cfg` や `passwd` などは、所有者・権限・リンク数・ACL・同一性を確認し、信頼できない場合は CGI 閲覧や外部コマンドを拒否して fail closed にします。Nagios の監視は継続し、Apache は mask したままにします。
@@ -76,6 +76,7 @@ Nagiwrap は、既存の Nagios Core（EPEL）を安全に使い続けるため�
 
 - **EL7 の CGI exec 制限（D3-B）**: EL7 の CGI は完全な exec 禁止ではありません。再 exec の後も権限・通信・書込み・プロセス生成の隔離を維持しますが、侵害された CGI による監視情報の閲覧認可の迂回を完全には防げません。監視情報の完全な機密性を保証しません。
 - **EL8〜10 の proc 参照**: EL8〜10 は専用 PID namespace と procfs でホストや他の instance のプロセスを隠しますが、同じ instance 内（namespace の PID 1、supervisor、実行中の CGI）の `/proc` は互いに参照できます。CGI は同時に 1 つです。
+- **SSI 不在時の HTML shadow の反映制約（EL8〜10）**: ホストの SSI ディレクトリが存在しない状態で view を起動した場合、HTML 親ディレクトリ `/usr/share/nagios/html` は view の mount namespace 内で読み取り専用 tmpfs に覆われ、起動時点の既存トップレベル項目が読み取り専用 bind mount されます。そのため、ホスト側 HTML 親ディレクトリ直下の項目の追加・置換は view の再起動まで反映されない場合があります。対応は既存の正式運用手順（`nagiwrap status` / `nagiwrap guide` の案内、必要に応じて root での `nagiwrap apply`）に従ってください。ホスト側の既存 SSI ディレクトリ・ファイルは変更・削除しないでください。SSI 隔離は維持されます。
 - **JavaScript / UI 制限**: JavaScript は CSP で停止しており、マップ・グラフ・フォームの一部機能は制限されます。JSON / WML / WRL の CGI は未対応です。
 - **Apache / PHP の残存**: Apache / PHP を公開経路から外しても、パッケージの脆弱性が修正されたわけではありません。OS / Nagios / httpd / PHP の RPM 更新は別途継続してください。CentOS 7 は EOL で更新が提供されません。
 - **Nagios デーモン側の残存**: `CVE-2026-48553` / `CVE-2026-48554` は保護中でも一部対策確認済みにとどまり、rollback / uninstall で保護を解除すると未対策に戻ります。NRDP、外部コマンドファイル、非既定のシェル実行マクロ設定など、Web 経路以外の影響は別途評価が必要です。

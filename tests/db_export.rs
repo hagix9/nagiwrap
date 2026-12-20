@@ -975,13 +975,15 @@ fn write_apis_only_in_export() {
                 );
                 &src[..i]
             }
-            // R1 IA-01: when host SSI is absent, viewns's __view-ns-init
-            // shadows the HTML parent with a private tmpfs and creates empty
-            // placeholder mountpoints inside that private tmpfs for the
-            // read-only bind mounts. Exactly one O_CREAT|O_EXCL|O_WRONLY
-            // placeholder file and one mkdir placeholder are allowed, both
-            // only inside shadow_html_without_ssi() after its tmpfs mount;
-            // no other write API is allowed and nothing writes to the host.
+            // R1 IA-01 / R2 B-02: when host SSI is absent, viewns's
+            // __view-ns-init shadows the HTML parent with a private tmpfs and
+            // creates empty placeholder mountpoints inside that private tmpfs
+            // for the read-only bind mounts. Exactly one O_CREAT|O_EXCL|
+            // O_WRONLY placeholder file and one mkdir placeholder are allowed,
+            // both only inside shadow_html_without_ssi() after its tmpfs mount
+            // succeeds; no other write API and no extra flag outside that
+            // audited combination is allowed. The exception is removed only
+            // from the shadow slice, never from the rest of the product code.
             "viewns.rs" => {
                 let prod = src
                     .split("\n#[cfg(test)]\nmod tests")
@@ -995,18 +997,56 @@ fn write_apis_only_in_export() {
                     .map(|i| start + i)
                     .expect("shadow_html_without_ssi end");
                 let shadow = &prod[start..end];
+                let outside = format!("{}{}", &prod[..start], &prod[end..]);
+                assert_eq!(
+                    prod.matches("OFlags::CREATE").count(),
+                    1,
+                    "only the shadow placeholder may use OFlags::CREATE"
+                );
+                assert_eq!(
+                    prod.matches("OFlags::WRONLY").count(),
+                    1,
+                    "only the shadow placeholder may use OFlags::WRONLY"
+                );
+                assert_eq!(
+                    prod.matches("mkdir(").count(),
+                    1,
+                    "only the shadow placeholder may call mkdir"
+                );
                 assert_eq!(shadow.matches("OFlags::CREATE").count(), 1);
                 assert_eq!(shadow.matches("OFlags::WRONLY").count(), 1);
                 assert_eq!(shadow.matches("mkdir(").count(), 1);
-                assert!(shadow
-                    .contains("OFlags::CREATE | OFlags::EXCL | OFlags::WRONLY | OFlags::CLOEXEC"));
-                assert!(
-                    shadow.find("mount(").unwrap() < shadow.find("OFlags::CREATE").unwrap(),
-                    "placeholder creation must follow the private tmpfs mount"
+                assert_eq!(
+                    shadow
+                        .matches("OFlags::CREATE | OFlags::EXCL | OFlags::WRONLY | OFlags::CLOEXEC")
+                        .count(),
+                    1,
+                    "the placeholder flags must match the single audited combination"
                 );
-                let rest = prod
+                let mount_at = shadow.find("mount(").expect("tmpfs mount");
+                let create_at = shadow.find("OFlags::CREATE").expect("placeholder create");
+                let mkdir_at = shadow.find("mkdir(").expect("placeholder mkdir");
+                assert!(
+                    mount_at < create_at && mount_at < mkdir_at,
+                    "placeholder creation and mkdir must follow the private tmpfs mount"
+                );
+                let mount_stmt = &shadow[mount_at..create_at.min(mkdir_at)];
+                assert!(
+                    mount_stmt.contains("\"tmpfs\",\n            SSI_PARENT,"),
+                    "the placeholder mount must be the private HTML parent tmpfs"
+                );
+                assert!(
+                    mount_stmt.contains(".map_err(|_| \"ssi_isolation\")?;"),
+                    "the private tmpfs mount must propagate failure before placeholders"
+                );
+                assert!(
+                    !outside.contains("mkdir("),
+                    "viewns.rs calls mkdir( outside shadow_html_without_ssi()"
+                );
+                let shadow_rest = shadow
                     .replace("OFlags::CREATE", "")
                     .replace("OFlags::WRONLY", "");
+                let rest = format!("{}{}{}", &prod[..start], shadow_rest, &prod[end..]);
                 for w in write_apis {
                     assert!(
                         !rest.contains(w),
