@@ -6110,12 +6110,12 @@
         "pkg:cargo/zeroize@1.9.2",
         "pkg:cargo/zmij@1.0.23"
       ],
-      "ref": "pkg:cargo/nagiwrap@0.1.0"
+      "ref": "pkg:cargo/nagiwrap@0.1.1"
     }
   ],
   "metadata": {
     "component": {
-      "bom-ref": "pkg:cargo/nagiwrap@0.1.0",
+      "bom-ref": "pkg:cargo/nagiwrap@0.1.1",
       "licenses": [
         {
           "expression": "MIT OR Apache-2.0"
@@ -6136,14 +6136,14 @@
           "value": "x86_64-unknown-linux-musl"
         }
       ],
-      "purl": "pkg:cargo/nagiwrap@0.1.0",
+      "purl": "pkg:cargo/nagiwrap@0.1.1",
       "type": "application",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     "properties": [
       {
         "name": "nagiwrap:lockfile_sha256",
-        "value": "6a98ed267a837fdaa2bdc2705174e06a55b9f6a76a3be7be3614ae97547fabd4"
+        "value": "4706cb9c5614ab761a301f22f2f3fca94fcc2a906c6c18ba0a1973b309452d4a"
       },
       {
         "name": "nagiwrap:release_target",
@@ -6178,7 +6178,7 @@
         "value": "true"
       }
     ],
-    "timestamp": "2026-12-16T18:38:24Z"
+    "timestamp": "2026-12-20T07:22:06Z"
   },
   "specVersion": "1.5",
   "version": 1

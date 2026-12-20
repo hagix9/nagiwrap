@@ -4291,6 +4291,71 @@ fn p43r2_b01_apply_updates_the_binary_without_apache() {
     assert!(!r.w.state().fs.contains_key(deploy::BINARY));
 }
 
+/// NAGIWRAP-SSI-PERMISSION-WARNING: an applied v0.1.0 installation has the
+/// old view unit (`InaccessiblePaths=-/usr/share/nagios/html/ssi`). Running
+/// `nagiwrap apply` with the fixed binary replaces that managed unit in
+/// place (same path, owner and mode — the supported refresh update), keeps
+/// Apache masked throughout, records the new unit and leaves no temporary
+/// file; uninstall then removes it and restores Apache.
+#[test]
+fn ssi_fix_view_unit_is_refreshed_in_place_from_v010() {
+    let r = Rig::new("ssi-unit-update");
+    assert_eq!(done(&r.run(Op::Apply)), InstallState::Applied);
+    let unit = "/etc/systemd/system/nagiwrap-view@.service";
+    let new = deploy::unit_text("nagiwrap-view@.service", Variant::El9Plus).unwrap();
+    let old = new.replace(
+        "# the HTML assets the CGIs use. The SSI directory is replaced in the product's\n\
+             # own mount namespace (__view-ns-init) by an empty, read-only tmpfs, never an\n\
+             # inaccessible mount: the Nagios CGIs stat SSI files and print a permissions\n\
+             # error on EACCES, while an empty directory makes them absent (ENOENT) and\n\
+             # hides every host SSI file. The start fails closed if that mount cannot be\n\
+             # confirmed.\n\
+             ReadOnlyPaths=/usr/share/nagios/html\n\
+             InaccessiblePaths=-/usr/bin",
+        "# the HTML assets the CGIs use, but never the SSI files (they can run commands)\n\
+             ReadOnlyPaths=/usr/share/nagios/html\n\
+             InaccessiblePaths=-/usr/share/nagios/html/ssi -/usr/bin",
+    );
+    assert_ne!(new, old);
+    assert!(old.contains("InaccessiblePaths=-/usr/share/nagios/html/ssi -/usr/bin"));
+    // The same recorded object now holds the v0.1.0 unit text, and the
+    // ledger records that text as its expected state (what v0.1.0 wrote).
+    let old_bytes = old.as_bytes().to_vec();
+    r.w.s.borrow_mut().fs.get_mut(unit).unwrap().obj = Obj::File(old_bytes.clone());
+    let ledger_file = format!("{}/ledger.json", r.dir);
+    let mut lv: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&ledger_file).unwrap()).unwrap();
+    let mut changed = false;
+    for m in lv["managed"].as_array_mut().unwrap() {
+        if m["target"].as_str() == Some(unit) {
+            m["expected"]["sha256"] = serde_json::Value::String(hex(&old_bytes));
+            changed = true;
+        }
+    }
+    assert!(changed, "the unit is in the ledger");
+    std::fs::write(&ledger_file, serde_json::to_vec(&lv).unwrap()).unwrap();
+    r.w.binary.replace(NEW_BINARY.to_vec());
+    r.w.ops.borrow_mut().clear();
+    let rep = r.run(Op::Apply);
+    assert_eq!(done(&rep), InstallState::Applied, "{rep:?}");
+    assert_eq!(r.w.state().fs[unit].obj, Obj::File(new.as_bytes().to_vec()));
+    assert!(!r.w.state().fs.contains_key(&update_temp(unit)));
+    assert_eq!(r.w.httpd_starts.get(), 0);
+    assert_apache_not_reexposed(&r.w, "ssi unit update");
+    for u in deploy::MASKED_UNITS {
+        assert!(r.w.masked(u), "{u}");
+    }
+    let l = r.ledger().unwrap();
+    let m = l.managed.iter().find(|m| m.target == unit).unwrap();
+    assert_eq!(
+        m.expected.as_ref().unwrap().sha256.as_deref(),
+        Some(hex(new.as_bytes()).as_str())
+    );
+    assert_eq!(r.status().1.status, ReconcileStatus::Match);
+    assert_eq!(done(&r.run(Op::Uninstall)), InstallState::Removed);
+    assert!(!r.w.state().fs.contains_key(unit));
+}
+
 /// P43R1-B01 / §3.6: an update that fails or crashes at any of its changes
 /// never re-exposes Apache, and `nagiwrap apply` (the same new binary)
 /// resumes it; a temporary file the crash left without its evidence is

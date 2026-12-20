@@ -199,7 +199,7 @@ def main() -> int:
     out = Path(args.out)
     out.write_text(json.dumps(sbom, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
     if args.readme:
-        readme = f"""SBOM companion notes (Nagiwrap 0.1.0, release target {target})
+        readme = f"""SBOM companion notes (Nagiwrap {root['version']}, release target {target})
 ================================================================
 
 Machine-readable SBOM: SBOM.cdx.json (CycloneDX 1.5 JSON).

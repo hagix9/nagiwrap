@@ -14,11 +14,11 @@ Baseline and freshness
 - Format: nagiwrap-embedded-snapshot schema 1
 - Baseline date: 2026-12-06T12:52:22Z
 - Freshness window: 90 days from the baseline
-- Snapshot SHA-256: b43e28364c7f5bc1b7747d17523aab6ad4e68b02caf8c665c809d3a5c3c91fa9
+- Snapshot SHA-256: f6925ab729cb3463bc853e119efa859c18fc5e85229226f50db72fb5db3480f3
 - Curated vulnerability entries: 15
 - Curated package records: 128
 - Runtime dependency entries checked at release: 104
-- Cargo.lock SHA-256: 6a98ed267a837fdaa2bdc2705174e06a55b9f6a76a3be7be3614ae97547fabd4
+- Cargo.lock SHA-256: 4706cb9c5614ab761a301f22f2f3fca94fcc2a906c6c18ba0a1973b309452d4a
 
 The baseline date is the date of the recorded facts, not the date of
 installation. After the freshness window, known findings are still shown but

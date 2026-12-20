@@ -4,7 +4,7 @@ Reproducible build instructions (Linux x86_64, musl static)
 This package was built from source revision @COMMIT@ with the locked
 Cargo.lock (SHA-256 @LOCK_SHA256@). The build is offline and reproducible:
 two independent fresh workspaces A and B from the formal source archive
-produce identical binaries with the fixed audited binary SHA-256 below.
+produce identical binaries with the fixed release binary SHA-256 below.
 
 GitHub repository (normal build)
 --------------------------------

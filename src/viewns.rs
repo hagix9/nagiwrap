@@ -28,11 +28,15 @@
 //!   privilege as below and only waits for the child (it stays only so that
 //!   systemd cannot see the main process end before it read `MAINPID=`);
 //! - the child (`__view-ns-init`, PID 1) makes a mount namespace of its own
-//!   with private propagation, mounts a new procfs on `/proc` (it shows the
-//!   processes of this namespace only: the view, its executor and CGI), makes
-//!   the kernel areas of it read-only again (what `ProtectKernelTunables=`
-//!   did for the host's `/proc`), drops the bounding set, the inheritable set,
-//!   the supplementary groups and the ids, verifies all of them in
+//!   with private propagation, replaces the Nagios SSI directory with an
+//!   empty read-only tmpfs when it exists (the host SSI files must not be
+//!   visible or executable to the CGI; an absent directory stays absent; a
+//!   symlink/non-directory there or an unconfirmed mount stops the start),
+//!   mounts a new procfs on `/proc` (it shows the processes of this
+//!   namespace only: the view, its executor and CGI), makes the kernel areas
+//!   of it read-only again (what `ProtectKernelTunables=` did for the host's
+//!   `/proc`), drops the bounding set, the inheritable set, the
+//!   supplementary groups and the ids, verifies all of them in
 //!   `/proc/self/status`, and only then runs the unchanged view
 //!   (`viewd::view_main`), which installs its own filters.
 //!
@@ -49,6 +53,50 @@ pub const VIEW_NS_INIT_ARG: &str = "__view-ns-init";
 pub const VIEW_USER: &str = "nagiwrap-view";
 pub const VIEW_GROUP: &str = "nagiwrap-view";
 pub const NAGIOS_GROUP: &str = "nagios";
+/// The Nagios HTML directory and the SSI directory below it. The CGIs stat
+/// `ssi/<file>.ssi` and print a permissions error (13) when the directory is
+/// hidden with EACCES; the host SSI files can execute commands, so they must
+/// never be visible or executable from the view. The view start replaces the
+/// directory with an empty read-only tmpfs in its own mount namespace when it
+/// exists (absent: it stays absent, and ENOENT prints no warning); anything
+/// else at that path or a failed mount/check stops the start (fail closed).
+pub const SSI_PARENT: &str = "/usr/share/nagios/html";
+pub const SSI_DIR: &str = "/usr/share/nagios/html/ssi";
+
+/// The SSI directory's parent: a real root-owned directory that group and
+/// others cannot write. (The host HTML files are root's, like all RPM files.)
+pub fn ssi_parent_ok(is_dir: bool, uid: u32, mode: u32) -> bool {
+    is_dir && uid == 0 && mode & 0o022 == 0
+}
+
+/// The empty SSI tmpfs root: root-owned, not writable by anyone, searchable
+/// by the CGI account, and exactly mode 0555.
+pub fn ssi_dir_ok(is_dir: bool, uid: u32, gid: u32, mode: u32) -> bool {
+    is_dir && uid == 0 && gid == 0 && mode & 0o7777 == 0o555
+}
+
+/// The topmost mount at `path` in `mountinfo` is a read-only, nosuid, nodev,
+/// noexec tmpfs (the empty SSI directory the start mounted).
+pub fn ssi_mounted(mountinfo: &str, path: &str) -> bool {
+    let Some(row) = mountinfo
+        .lines()
+        .filter(|l| !l.trim().is_empty())
+        .map(|l| l.split(' ').collect::<Vec<_>>())
+        .rfind(|f| f.len() > 5 && f[4] == path)
+    else {
+        return false;
+    };
+    let Some(sep) = row.iter().position(|x| *x == "-") else {
+        return false;
+    };
+    if row.len() < sep + 4 || row[sep + 1] != "tmpfs" {
+        return false;
+    }
+    ["ro", "nosuid", "nodev", "noexec"]
+        .iter()
+        .all(|o| row[5].split(',').any(|x| x == *o))
+}
+
 /// The kernel areas of `/proc` mounted read-only again in the new procfs
 /// at least (systemd 239's `ProtectKernelTunables=` list for `/proc`);
 /// absent ones are skipped. Whatever else the unit placed under the old
@@ -380,6 +428,51 @@ mod imp {
         Ok(st.code().unwrap_or(EXIT_START))
     }
 
+    /// Hide the host's SSI files from the CGIs with an empty read-only tmpfs
+    /// at [`SSI_DIR`], in this mount namespace only. An absent SSI directory
+    /// needs no mount (the host's is read-only to the view and the CGI stat
+    /// gets ENOENT); a symlink or non-directory there, or a mount that cannot
+    /// be confirmed, stops the start (fail closed).
+    fn isolate_ssi() -> Result<(), &'static str> {
+        use rustix::mount::{mount, MountFlags};
+        let parent = rustix::fs::lstat(SSI_PARENT).map_err(|_| "ssi_parent")?;
+        let is_dir = rustix::fs::FileType::from_raw_mode(parent.st_mode as _)
+            == rustix::fs::FileType::Directory;
+        if !ssi_parent_ok(is_dir, parent.st_uid, parent.st_mode as u32) {
+            return Err("ssi_parent");
+        }
+        match rustix::fs::lstat(SSI_DIR) {
+            Err(rustix::io::Errno::NOENT) => return Ok(()),
+            Ok(st)
+                if rustix::fs::FileType::from_raw_mode(st.st_mode as _)
+                    == rustix::fs::FileType::Directory => {}
+            _ => return Err("ssi_layout"),
+        }
+        mount(
+            "tmpfs",
+            SSI_DIR,
+            "tmpfs",
+            MountFlags::RDONLY | MountFlags::NOSUID | MountFlags::NODEV | MountFlags::NOEXEC,
+            c"mode=0555",
+        )
+        .map_err(|_| "ssi_isolation")?;
+        let st = rustix::fs::lstat(SSI_DIR).map_err(|_| "ssi_isolation")?;
+        let is_dir =
+            rustix::fs::FileType::from_raw_mode(st.st_mode as _) == rustix::fs::FileType::Directory;
+        if !ssi_dir_ok(is_dir, st.st_uid, st.st_gid, st.st_mode as u32) {
+            return Err("ssi_isolation");
+        }
+        let mi = std::fs::read_to_string("/proc/self/mountinfo").map_err(|_| "ssi_isolation")?;
+        if !ssi_mounted(&mi, SSI_DIR) {
+            return Err("ssi_isolation");
+        }
+        let mut entries = std::fs::read_dir(SSI_DIR).map_err(|_| "ssi_isolation")?;
+        if entries.next().is_some() {
+            return Err("ssi_isolation");
+        }
+        Ok(())
+    }
+
     pub(super) fn init(args: &[String], then: fn(&[String]) -> i32) -> Result<i32, &'static str> {
         start_checks()?;
         if rustix::process::getpid().as_raw_nonzero().get() != 1 {
@@ -396,6 +489,7 @@ mod imp {
             MountPropagationFlags::PRIVATE | MountPropagationFlags::REC,
         )
         .map_err(|_| "propagation")?;
+        isolate_ssi()?;
         // what the unit placed under the old /proc, and the old procfs's
         // device: carried over below, then checked
         let before = std::fs::read_to_string("/proc/self/mountinfo").map_err(|_| "proc_layout")?;
@@ -693,6 +787,58 @@ mod tests {
     }
 
     #[test]
+    fn the_ssi_mount_checks_accept_only_an_empty_read_only_tmpfs() {
+        let mi = "\
+24 1 0:21 / /proc rw,nosuid,nodev,noexec,relatime shared:12 - proc proc rw
+90 24 0:53 / /usr/share/nagios/html/ssi ro,nosuid,nodev,noexec,relatime - tmpfs tmpfs rw,seclabel,mode=555
+";
+        assert!(ssi_mounted(mi, SSI_DIR));
+        // a later mount at the same path is the topmost one and must count
+        let top_rw = format!("{mi}91 90 0:54 / /usr/share/nagios/html/ssi rw,nosuid,nodev,noexec - tmpfs tmpfs rw,mode=755\n");
+        assert!(!ssi_mounted(&top_rw, SSI_DIR));
+        let top_xfs = format!("{mi}91 90 8:1 / /usr/share/nagios/html/ssi ro,nosuid,nodev,noexec - xfs /dev/sda1 rw\n");
+        assert!(!ssi_mounted(&top_xfs, SSI_DIR));
+        // no mount, another path, a writable mount, missing flags, a symlink
+        // target path text (escaped) or a malformed line
+        assert!(!ssi_mounted("", SSI_DIR));
+        assert!(!ssi_mounted(mi, "/usr/share/nagios/html"));
+        for opt in [
+            "rw",
+            "rw,nodev,noexec",
+            "ro,nodev,noexec",
+            "ro,nosuid,noexec",
+            "ro,nosuid,nodev",
+        ] {
+            let line = format!(
+                "90 24 0:53 / /usr/share/nagios/html/ssi {opt} - tmpfs tmpfs rw,mode=555\n"
+            );
+            assert!(!ssi_mounted(&line, SSI_DIR), "{opt}");
+        }
+        assert!(!ssi_mounted(
+            "90 24 0:53 / /usr/share/nagios/html/ssi ro,nosuid,nodev,noexec - tmpfs tmpfs\n",
+            SSI_DIR
+        ));
+        // parent: a real root-owned directory not group/other writable
+        assert!(ssi_parent_ok(true, 0, 0o755));
+        assert!(ssi_parent_ok(true, 0, 0o555));
+        assert!(!ssi_parent_ok(false, 0, 0o755));
+        assert!(!ssi_parent_ok(true, 1000, 0o755));
+        assert!(!ssi_parent_ok(true, 0, 0o775));
+        assert!(!ssi_parent_ok(true, 0, 0o757));
+        // directory root: exactly 0555 root:root and a directory
+        assert!(ssi_dir_ok(true, 0, 0, 0o40555));
+        for bad in [
+            (false, 0, 0, 0o40555),
+            (true, 1, 0, 0o40555),
+            (true, 0, 1, 0o40555),
+            (true, 0, 0, 0o40755),
+            (true, 0, 0, 0o40550),
+        ] {
+            assert!(!ssi_dir_ok(bad.0, bad.1, bad.2, bad.3), "{bad:?}");
+        }
+    }
+
+    #[test]
     fn the_new_procfs_must_show_only_this_process() {
         assert!(only_self_visible(&["1".into()], "1"));
         assert!(!only_self_visible(&["1".into(), "2".into()], "1"));
@@ -847,6 +993,36 @@ mod tests {
             ] {
                 assert!(has(l), "{os}: {l}");
             }
+            // SSI is replaced by the product's empty tmpfs in __view-ns-init,
+            // never by InaccessiblePaths (which made Nagios print EACCES
+            // permission warnings); the HTML tree itself stays readable.
+            assert!(has("ReadOnlyPaths=/usr/share/nagios/html"), "{os}");
+            let inaccessible = lines
+                .iter()
+                .filter_map(|l| l.strip_prefix("InaccessiblePaths="))
+                .flat_map(|l| l.split_whitespace())
+                .collect::<Vec<_>>();
+            assert!(
+                !inaccessible
+                    .iter()
+                    .any(|p| p.contains("/usr/share/nagios/html/ssi")),
+                "{os}: SSI still an inaccessible path"
+            );
+            for p in [
+                "-/usr/bin",
+                "-/etc/nagios/passwd",
+                "-/var/spool/nagios/cmd",
+                "-/var/lib/nagiwrap/view-cgi/cmd.cgi",
+                "-/home",
+                "-/root",
+            ] {
+                assert!(inaccessible.contains(&p), "{os}: {p} no longer hidden");
+            }
+            assert!(
+                !lines.iter().any(|l| l.starts_with("TemporaryFileSystem=")
+                    && l.contains("/usr/share/nagios/html/ssi")),
+                "{os}: SSI must be mounted by __view-ns-init, not systemd"
+            );
             assert!(
                 !lines.iter().any(|l| l.starts_with("User=")
                     || l.starts_with("Group=")

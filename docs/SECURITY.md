@@ -1,6 +1,6 @@
-# Nagiwrap セキュリティと既知の制約（v0.1.0）
+# Nagiwrap セキュリティと既知の制約（v0.1.1）
 
-本書は Nagiwrap 0.1.0 のセキュリティ上の位置づけ、対応環境、同梱スナップショットの範囲、既知の残存リスク、配布物の検証に関する注意をまとめたものです。安全性や全脆弱性の解消を保証するものではありません。
+本書は Nagiwrap 0.1.1 のセキュリティ上の位置づけ、対応環境、同梱スナップショットの範囲、既知の残存リスク、配布物の検証に関する注意をまとめたものです。安全性や全脆弱性の解消を保証するものではありません。
 
 ## 1. 製品の位置づけ
 
@@ -13,7 +13,7 @@ Nagiwrap は、既存の Nagios Core（EPEL）を安全に使い続けるため�
 
 ## 2. 対応環境と検証範囲
 
-- **対象 OS（x86_64）**: CentOS 7、Rocky Linux 8 / 9 / 10。仮想マシンでの受入は CentOS 7.9、Rocky Linux 8.10 / 9.9 / 10.3 で実施しています。
+- **対象 OS（x86_64）**: CentOS 7、Rocky Linux 8 / 9 / 10。仮想マシンでの受入は v0.1.0 で CentOS 7.9、Rocky Linux 8.10 / 9.9 / 10.3 で実施しています。v0.1.1 では Rocky Linux 8.10 / 9.9 / 10.3 で受入を実施し、CentOS 7.9 の v0.1.1 再受入は未実施（NOT VERIFIED）です。
 - **RHEL 7 / 8 / 9 / 10**: 実機未確認です。Rocky Linux の結果を RHEL の検証済み結果とは扱いません。
 - **CentOS 7**: 上流サポート終了（EOL）であり、OS の更新は提供されません。Nagiwrap は OS 更新を前提にせず既存 Nagios を守ることを目的にしますが、OS 全体の脆弱性を解消しません。
 - **Nagios 専用ホスト**: Apache を他の用途にも使うホストや、専用ホストであることを確認できないホストでは `apply` を変更前に拒否します。
@@ -66,7 +66,7 @@ Nagiwrap は、既存の Nagios Core（EPEL）を安全に使い続けるため�
 ## 5. セキュリティ機構の概要
 
 - **権限分離**: Web サーバー、認証（`nagiwrap-auth`）、CGI view、外部コマンド helper（`nagiwrap-cmd`）、TLS 切替を systemd の unit と専用アカウントで分離します。`passwd` を読むのは認証プロセスだけです。
-- **CGI の隔離**: 読み取り専用 Nagios CGI（13 種）は view プロセスで実行し、seccomp、ファイル可視性の制限、権限、EL7 では systemd mount unit と検証済み写し・manifest 照合、EL8〜10 では専用 PID namespace と procfs により隔離します。CGI は同時に 1 つだけ実行します。
+- **CGI の隔離**: 読み取り専用 Nagios CGI（13 種）は view プロセスで実行し、seccomp、ファイル可視性の制限、権限、EL7 では systemd mount unit と検証済み写し・manifest 照合（SSI は写しから除外）、EL8〜10 では専用 PID namespace と procfs、および専用 mount namespace 内で SSI ディレクトリを空の読み取り専用 tmpfs に置き換える隔離により保護します。SSI 親ディレクトリの所有者・権限異常、シンボリックリンク・非ディレクトリ、mount 検証失敗時は view の起動を拒否します（fail closed）。CGI は同時に 1 つだけ実行します。
 - **外部コマンド**: 既存の `cmd.cgi` バイナリは実行せず、Rust 製の安全な代替を使用します。GET は確認画面のみ、POST で確定し、FIFO へ書き込むのは専用の cmd ヘルパーだけです。認可は Nagios 設定（`cgi.cfg` / `objects.cache`）を操作直前に再判定します。シャットダウン・再起動など一部の操作は未対応です。
 - **HTTPS とセッション**: Rust 製 HTTPS サーバーは HTTP/1.1 のみを提供し、Host 検証、セッション、CSRF 対策、回数制限、TLS 証明書の世代管理と `nagiwrap tls reload` を備えます。Web プロセスは製品自身の seccomp によりソケット作成・外向き通信を制限します。
 - **設定の信頼性**: 認可に使う `cgi.cfg` や `passwd` などは、所有者・権限・リンク数・ACL・同一性を確認し、信頼できない場合は CGI 閲覧や外部コマンドを拒否して fail closed にします。Nagios の監視は継続し、Apache は mask したままにします。

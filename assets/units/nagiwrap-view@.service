@@ -107,9 +107,14 @@ ReadWritePaths=/var/lib/nagiwrap/view
 # The tmpfs still hides everything of /usr/lib64/nagios (plugins too).
 TemporaryFileSystem=/usr/lib64/nagios
 BindReadOnlyPaths=/usr/lib64/nagios/cgi-bin:/var/lib/nagiwrap/view-cgi
-# the HTML assets the CGIs use, but never the SSI files (they can run commands)
+# the HTML assets the CGIs use. The SSI directory is replaced in the product's
+# own mount namespace (__view-ns-init) by an empty, read-only tmpfs, never an
+# inaccessible mount: the Nagios CGIs stat SSI files and print a permissions
+# error on EACCES, while an empty directory makes them absent (ENOENT) and
+# hides every host SSI file. The start fails closed if that mount cannot be
+# confirmed.
 ReadOnlyPaths=/usr/share/nagios/html
-InaccessiblePaths=-/usr/share/nagios/html/ssi -/usr/bin -/usr/sbin -/usr/libexec -/bin -/sbin -/etc/nagios/private -/etc/nagios/objects -/etc/nagios/passwd -/var/spool/nagios/cmd -/var/spool/nagios/checkresults -/var/spool/nagios/retention.dat -/var/spool/nagios/dead.letter -/var/lib/nagiwrap/view-cgi/cmd.cgi -/var/lib/nagiwrap/view-cgi/statusjson.cgi -/var/lib/nagiwrap/view-cgi/objectjson.cgi -/var/lib/nagiwrap/view-cgi/archivejson.cgi -/var/lib/nagiwrap/view-cgi/statuswml.cgi -/var/lib/nagiwrap/view-cgi/statuswrl.cgi -/home -/root
+InaccessiblePaths=-/usr/bin -/usr/sbin -/usr/libexec -/bin -/sbin -/etc/nagios/private -/etc/nagios/objects -/etc/nagios/passwd -/var/spool/nagios/cmd -/var/spool/nagios/checkresults -/var/spool/nagios/retention.dat -/var/spool/nagios/dead.letter -/var/lib/nagiwrap/view-cgi/cmd.cgi -/var/lib/nagiwrap/view-cgi/statusjson.cgi -/var/lib/nagiwrap/view-cgi/objectjson.cgi -/var/lib/nagiwrap/view-cgi/archivejson.cgi -/var/lib/nagiwrap/view-cgi/statuswml.cgi -/var/lib/nagiwrap/view-cgi/statuswrl.cgi -/home -/root
 # the history and availability reports read the Nagios logs
 ReadOnlyPaths=/var/log/nagios
 UMask=0077

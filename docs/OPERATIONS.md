@@ -1,4 +1,4 @@
-# Nagiwrap 運用・インストールマニュアル（v0.1.0）
+# Nagiwrap 運用・インストールマニュアル（v0.1.1）
 
 本書は既存の Nagios Core（EPEL）が動作する x86_64 Linux ホストに Nagiwrap を導入し、運用・復帰・解除するための利用者向け手順です。セキュリティ上の注意と既知の制約は [SECURITY.md](SECURITY.md) を参照してください。
 

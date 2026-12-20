@@ -1980,7 +1980,7 @@
     "component": "nagiwrap",
     "known_advisories": [],
     "note": "Release-time check of the locked Nagiwrap binary and runtime dependencies. It is a baseline statement, not a guarantee against future advisories.",
-    "version": "0.1.0"
+    "version": "0.1.1"
   },
   "sources": [
     {

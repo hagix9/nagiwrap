@@ -3,7 +3,7 @@
 既存の Nagios Core（EPEL）を対象とする、最小限のセキュリティラッパーです。
 **導入しても Nagios、外しても Nagios** を原点とし、既存の Nagios の監視・通知・履歴・設定・プラグインの運用を維持したまま、Apache / PHP を公開経路から外して Rust 製の代替機構で運用を継続します。
 
-バージョン **0.1.0** の正式公開版です。本バージョンの正式配布物は**署名なし**で、`SHA256SUMS` による整合性検証のみを提供します。
+バージョン **0.1.1** の署名なしリリース候補です。本候補の配布物は**署名なし**で、`SHA256SUMS` による整合性検証のみを提供します。独立監査および Owner 承認前の公開は行っていません。
 
 > 導入しても Nagios、外しても Nagios。
 
@@ -16,14 +16,14 @@ Nagiwrap は新しい監視製品や総合セキュリティ製品ではなく�
 - **診断・判定**: `scan`（読み取り専用診断）、`scan --export`、`assess`、`status`、`guide`。日本語・英語の出力に対応（`--lang ja|en`、ロケールによる自動選択）。
 - **導入・復帰・解除**: `plan`（読み取り専用の事前確認）、`apply`、`rollback`、`uninstall`。すべて管理者の明示操作で行い、自動切り替え・自動 rollback は行いません。
 - **HTTPS 公開経路と認証**: Rust 製 HTTPS サーバー、Nagios の `passwd` を使うログイン、メモリ上のセッション、CSRF 対策、回数制限、`nagiwrap-auth` による認証分離。
-- **CGI 実行基盤**: 読み取り専用 Nagios CGI（13 種）を隔離された view プロセスで実行。`cmd.cgi` は既存バイナリを実行せず、安全な Rust 代替（GET は確認画面、POST で確定）を提供します。
+- **CGI 実行基盤**: 読み取り専用 Nagios CGI（13 種）を隔離された view プロセスで実行。EL8〜10 では専用 mount namespace 内で SSI ディレクトリを空の読み取り専用 tmpfs に置き換え、ホストの SSI ファイルを CGI から参照・実行できないようにします（EL7 は検証済み HTML コピーから SSI を除外）。`cmd.cgi` は既存バイナリを実行せず、安全な Rust 代替（GET は確認画面、POST で確定）を提供します。
 - **同梱の脆弱性・対処スナップショット**: 基準日 2026-12-06、15 CVE / 128 レコード、鮮度 90 日。DB・鍵・ネットワーク・利用者登録なしでオフライン確認できます。
 - **任意の署名済み脆弱性 DB**: `db status` / `db verify` / `db import` / `db update --url`。既存の署名・失効・DB 検証機構は維持していますが、本番の DB 鍵・配信は未整備・保留です。
 
 ## 対応環境
 
 - **対象 OS（x86_64）**: CentOS 7、Rocky Linux 8 / 9 / 10。
-  - 仮想マシンでの受入は CentOS 7.9、Rocky Linux 8.10 / 9.9 / 10.3 で実施しています。
+  - 仮想マシンでの受入は v0.1.0 で CentOS 7.9、Rocky Linux 8.10 / 9.9 / 10.3 で実施しています。v0.1.1 では Rocky Linux 8.10 / 9.9 / 10.3 で受入を実施し、CentOS 7.9 の v0.1.1 再受入は未実施（NOT VERIFIED）です。
   - **RHEL 7 / 8 / 9 / 10 は実機未確認**です。Rocky Linux の結果を RHEL の検証済み結果とは扱いません。CentOS 7 は EOL であり、OS の更新は提供されません。
 - **対象ホスト**: Nagios 専用ホスト。Apache を他の用途にも使っている場合や、専用ホストであることを確認できない場合、`apply` は変更前に拒否します。
 - **SELinux / auditd**: Enforcing / Permissive / Disabled のいずれでも利用でき、auditd や追加 RPM を必須としません。必要な隔離は systemd と seccomp で成立させ、分離が成立しない環境では `apply` を拒否します。SELinux のモードや auditd の設定は変更しません。
@@ -59,7 +59,7 @@ nagiwrap db update --url https://...   # 署名済み DB を HTTPS で取得し�
 
 Apache / PHP は公開経路から外すだけでアンインストールせず、yum / dnf による RPM 更新も妨げません。Nagiwrap は自動で切り替えや rollback を行いません。`rollback` / `uninstall` は導入前に動いていた Apache の応答を確認できた場合だけ完了を記録し、Nagiwrap が変更した資産だけを戻します。RPM の更新は取り消しません。
 
-より詳しい手順は [運用・インストールマニュアル](docs/OPERATIONS.md)、セキュリティ上の注意と残存リスクは [セキュリティと既知の制約](docs/SECURITY.md)、変更点は [リリースノート](RELEASE-NOTES-0.1.0.md) を参照してください。
+より詳しい手順は [運用・インストールマニュアル](docs/OPERATIONS.md)、セキュリティ上の注意と残存リスクは [セキュリティと既知の制約](docs/SECURITY.md)、変更点は [リリースノート](RELEASE-NOTES-0.1.1.md) を参照してください。
 
 ## 配布物の検証（署名なし）
 
@@ -104,4 +104,4 @@ cargo build --release --locked --offline --target x86_64-unknown-linux-musl
 - 同梱スナップショットの説明: [assets/VULN-SNAPSHOT-README.txt](assets/VULN-SNAPSHOT-README.txt)
 - 運用マニュアル: [docs/OPERATIONS.md](docs/OPERATIONS.md)
 - セキュリティと既知の制約: [docs/SECURITY.md](docs/SECURITY.md)
-- 正式リリースノート: [RELEASE-NOTES-0.1.0.md](RELEASE-NOTES-0.1.0.md)
+- 正式リリースノート: [RELEASE-NOTES-0.1.1.md](RELEASE-NOTES-0.1.1.md)

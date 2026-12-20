@@ -27,7 +27,7 @@ pub const EMBEDDED_JSON: &str = include_str!("../assets/vuln-snapshot.json");
 /// compiled snapshot does not match this release record, and
 /// `build_snapshot.py --check` checks this constant against the asset.
 pub const EMBEDDED_SHA256: &str =
-    "b43e28364c7f5bc1b7747d17523aab6ad4e68b02caf8c665c809d3a5c3c91fa9";
+    "f6925ab729cb3463bc853e119efa859c18fc5e85229226f50db72fb5db3480f3";
 pub const MAX_SNAPSHOT: usize = 2 * 1024 * 1024;
 const MAX_DEPTH: usize = 6;
 const MAX_TEXT: usize = 4096;

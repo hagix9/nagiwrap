@@ -1,4 +1,4 @@
-SBOM companion notes (Nagiwrap 0.1.0, release target x86_64-unknown-linux-musl)
+SBOM companion notes (Nagiwrap 0.1.1, release target x86_64-unknown-linux-musl)
 ================================================================
 
 Machine-readable SBOM: SBOM.cdx.json (CycloneDX 1.5 JSON).
