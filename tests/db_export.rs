@@ -975,6 +975,48 @@ fn write_apis_only_in_export() {
                 );
                 &src[..i]
             }
+            // R1 IA-01: when host SSI is absent, viewns's __view-ns-init
+            // shadows the HTML parent with a private tmpfs and creates empty
+            // placeholder mountpoints inside that private tmpfs for the
+            // read-only bind mounts. Exactly one O_CREAT|O_EXCL|O_WRONLY
+            // placeholder file and one mkdir placeholder are allowed, both
+            // only inside shadow_html_without_ssi() after its tmpfs mount;
+            // no other write API is allowed and nothing writes to the host.
+            "viewns.rs" => {
+                let prod = src
+                    .split("\n#[cfg(test)]\nmod tests")
+                    .next()
+                    .expect("product code before tests");
+                let start = prod
+                    .find("\n    fn shadow_html_without_ssi()")
+                    .expect("shadow_html_without_ssi present");
+                let end = prod[start..]
+                    .find("\n    pub(super) fn init(")
+                    .map(|i| start + i)
+                    .expect("shadow_html_without_ssi end");
+                let shadow = &prod[start..end];
+                assert_eq!(shadow.matches("OFlags::CREATE").count(), 1);
+                assert_eq!(shadow.matches("OFlags::WRONLY").count(), 1);
+                assert_eq!(shadow.matches("mkdir(").count(), 1);
+                assert!(shadow
+                    .contains("OFlags::CREATE | OFlags::EXCL | OFlags::WRONLY | OFlags::CLOEXEC"));
+                assert!(
+                    shadow.find("mount(").unwrap() < shadow.find("OFlags::CREATE").unwrap(),
+                    "placeholder creation must follow the private tmpfs mount"
+                );
+                let rest = prod
+                    .replace("OFlags::CREATE", "")
+                    .replace("OFlags::WRONLY", "");
+                for w in write_apis {
+                    assert!(
+                        !rest.contains(w),
+                        "{} uses {} outside the shadow tmpfs placeholders",
+                        name,
+                        w
+                    );
+                }
+                continue;
+            }
             _ => &src,
         };
         for w in write_apis {

@@ -29,8 +29,10 @@
 //!   systemd cannot see the main process end before it read `MAINPID=`);
 //! - the child (`__view-ns-init`, PID 1) makes a mount namespace of its own
 //!   with private propagation, replaces the Nagios SSI directory with an
-//!   empty read-only tmpfs when it exists (the host SSI files must not be
-//!   visible or executable to the CGI; an absent directory stays absent; a
+//!   empty read-only tmpfs (or, when it is absent, shadows the HTML parent
+//!   with a read-only tmpfs of bind mounts that excludes `ssi`, so a host
+//!   `ssi` directory created later cannot appear in this view either; the
+//!   host SSI files must never be visible or executable to the CGI, and a
 //!   symlink/non-directory there or an unconfirmed mount stops the start),
 //!   mounts a new procfs on `/proc` (it shows the processes of this
 //!   namespace only: the view, its executor and CGI), makes the kernel areas
@@ -58,8 +60,11 @@ pub const NAGIOS_GROUP: &str = "nagios";
 /// hidden with EACCES; the host SSI files can execute commands, so they must
 /// never be visible or executable from the view. The view start replaces the
 /// directory with an empty read-only tmpfs in its own mount namespace when it
-/// exists (absent: it stays absent, and ENOENT prints no warning); anything
-/// else at that path or a failed mount/check stops the start (fail closed).
+/// exists. When it is absent, the start shadows the HTML parent with a
+/// read-only tmpfs of bind mounts of the existing entries except `ssi`, so a
+/// host `ssi` created after the view starts stays absent in this namespace
+/// too (ENOENT prints no warning); anything else at that path or a failed
+/// mount/check stops the start (fail closed).
 pub const SSI_PARENT: &str = "/usr/share/nagios/html";
 pub const SSI_DIR: &str = "/usr/share/nagios/html/ssi";
 
@@ -429,10 +434,14 @@ mod imp {
     }
 
     /// Hide the host's SSI files from the CGIs with an empty read-only tmpfs
-    /// at [`SSI_DIR`], in this mount namespace only. An absent SSI directory
-    /// needs no mount (the host's is read-only to the view and the CGI stat
-    /// gets ENOENT); a symlink or non-directory there, or a mount that cannot
-    /// be confirmed, stops the start (fail closed).
+    /// at [`SSI_DIR`], in this mount namespace only. When the host SSI
+    /// directory is absent, shadow [`SSI_PARENT`] with a read-only tmpfs
+    /// containing read-only bind mounts of the existing entries except `ssi`:
+    /// the host HTML tree is a shared mount, so simply skipping the mount
+    /// would let an `ssi` directory created on the host after the view start
+    /// appear through it. A symlink/non-directory at `ssi`, an unsupported
+    /// top-level entry, or a mount that cannot be confirmed stops the start
+    /// (fail closed).
     fn isolate_ssi() -> Result<(), &'static str> {
         use rustix::mount::{mount, MountFlags};
         let parent = rustix::fs::lstat(SSI_PARENT).map_err(|_| "ssi_parent")?;
@@ -442,7 +451,7 @@ mod imp {
             return Err("ssi_parent");
         }
         match rustix::fs::lstat(SSI_DIR) {
-            Err(rustix::io::Errno::NOENT) => return Ok(()),
+            Err(rustix::io::Errno::NOENT) => return shadow_html_without_ssi(),
             Ok(st)
                 if rustix::fs::FileType::from_raw_mode(st.st_mode as _)
                     == rustix::fs::FileType::Directory => {}
@@ -468,6 +477,95 @@ mod imp {
         }
         let mut entries = std::fs::read_dir(SSI_DIR).map_err(|_| "ssi_isolation")?;
         if entries.next().is_some() {
+            return Err("ssi_isolation");
+        }
+        Ok(())
+    }
+
+    /// When the host SSI directory is absent at start, cover the HTML parent
+    /// with a read-only tmpfs holding read-only bind mounts of every existing
+    /// top-level entry except `ssi`. The host directory stays untouched; the
+    /// bind mounts refer to the injected entries and the parent tmpfs has no
+    /// `ssi` name, so a host `ssi` created later is hidden from this view.
+    fn shadow_html_without_ssi() -> Result<(), &'static str> {
+        use rustix::fd::AsRawFd;
+        use rustix::fs::{fstat, mkdir, open, openat, Mode, OFlags};
+        use rustix::mount::{mount, mount_bind, mount_remount, MountFlags};
+
+        let parent_fd = open(
+            SSI_PARENT,
+            OFlags::PATH | OFlags::DIRECTORY | OFlags::CLOEXEC,
+            Mode::empty(),
+        )
+        .map_err(|_| "ssi_isolation")?;
+        let mut names = Vec::new();
+        for entry in std::fs::read_dir(SSI_PARENT).map_err(|_| "ssi_isolation")? {
+            let entry = entry.map_err(|_| "ssi_isolation")?;
+            let name = entry.file_name().into_string().map_err(|_| "ssi_layout")?;
+            if name.is_empty()
+                || name == "."
+                || name == ".."
+                || name == "ssi"
+                || name.contains('/')
+                || name.contains('\0')
+                || names.len() >= 1024
+            {
+                return Err("ssi_layout");
+            }
+            names.push(name);
+        }
+        names.sort();
+        let mut entries = Vec::new();
+        for name in names {
+            let fd = openat(
+                &parent_fd,
+                name.as_str(),
+                OFlags::PATH | OFlags::NOFOLLOW | OFlags::CLOEXEC,
+                Mode::empty(),
+            )
+            .map_err(|_| "ssi_layout")?;
+            let st = fstat(&fd).map_err(|_| "ssi_layout")?;
+            let is_dir = match rustix::fs::FileType::from_raw_mode(st.st_mode as _) {
+                rustix::fs::FileType::Directory => true,
+                rustix::fs::FileType::RegularFile => false,
+                _ => return Err("ssi_layout"),
+            };
+            entries.push((name, fd, is_dir));
+        }
+        mount(
+            "tmpfs",
+            SSI_PARENT,
+            "tmpfs",
+            MountFlags::NOSUID | MountFlags::NODEV | MountFlags::NOEXEC,
+            c"mode=0755",
+        )
+        .map_err(|_| "ssi_isolation")?;
+        let ro = MountFlags::RDONLY | MountFlags::NOSUID | MountFlags::NODEV | MountFlags::NOEXEC;
+        for (name, fd, is_dir) in &entries {
+            let target = format!("{SSI_PARENT}/{name}");
+            if *is_dir {
+                mkdir(target.as_str(), Mode::from_raw_mode(0o755)).map_err(|_| "ssi_isolation")?;
+            } else {
+                let f = open(
+                    target.as_str(),
+                    OFlags::CREATE | OFlags::EXCL | OFlags::WRONLY | OFlags::CLOEXEC,
+                    Mode::from_raw_mode(0o644),
+                )
+                .map_err(|_| "ssi_isolation")?;
+                drop(f);
+            }
+            let source = format!("/proc/self/fd/{}", fd.as_raw_fd());
+            mount_bind(source.as_str(), target.as_str()).map_err(|_| "ssi_isolation")?;
+            mount_remount(target.as_str(), ro | MountFlags::BIND, c"")
+                .map_err(|_| "ssi_isolation")?;
+        }
+        mount_remount(SSI_PARENT, ro, c"").map_err(|_| "ssi_isolation")?;
+        match rustix::fs::lstat(SSI_DIR) {
+            Err(rustix::io::Errno::NOENT) => {}
+            _ => return Err("ssi_isolation"),
+        }
+        let mi = std::fs::read_to_string("/proc/self/mountinfo").map_err(|_| "ssi_isolation")?;
+        if !ssi_mounted(&mi, SSI_PARENT) {
             return Err("ssi_isolation");
         }
         Ok(())
@@ -802,6 +900,10 @@ mod tests {
         // target path text (escaped) or a malformed line
         assert!(!ssi_mounted("", SSI_DIR));
         assert!(!ssi_mounted(mi, "/usr/share/nagios/html"));
+        // absent SSI: the HTML parent itself is a read-only tmpfs shadow
+        let shadow = "90 24 0:53 / /usr/share/nagios/html ro,nosuid,nodev,noexec,relatime - tmpfs tmpfs rw,seclabel,mode=755\n";
+        assert!(ssi_mounted(shadow, SSI_PARENT));
+        assert!(!ssi_mounted(shadow, SSI_DIR));
         for opt in [
             "rw",
             "rw,nodev,noexec",

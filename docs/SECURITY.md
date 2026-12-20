@@ -66,7 +66,7 @@ Nagiwrap は、既存の Nagios Core（EPEL）を安全に使い続けるため�
 ## 5. セキュリティ機構の概要
 
 - **権限分離**: Web サーバー、認証（`nagiwrap-auth`）、CGI view、外部コマンド helper（`nagiwrap-cmd`）、TLS 切替を systemd の unit と専用アカウントで分離します。`passwd` を読むのは認証プロセスだけです。
-- **CGI の隔離**: 読み取り専用 Nagios CGI（13 種）は view プロセスで実行し、seccomp、ファイル可視性の制限、権限、EL7 では systemd mount unit と検証済み写し・manifest 照合（SSI は写しから除外）、EL8〜10 では専用 PID namespace と procfs、および専用 mount namespace 内で SSI ディレクトリを空の読み取り専用 tmpfs に置き換える隔離により保護します。SSI 親ディレクトリの所有者・権限異常、シンボリックリンク・非ディレクトリ、mount 検証失敗時は view の起動を拒否します（fail closed）。CGI は同時に 1 つだけ実行します。
+- **CGI の隔離**: 読み取り専用 Nagios CGI（13 種）は view プロセスで実行し、seccomp、ファイル可視性の制限、権限、EL7 では systemd mount unit と検証済み写し・manifest 照合（SSI は写しから除外）、EL8〜10 では専用 PID namespace と procfs、および専用 mount namespace 内で、SSI ディレクトリが存在するときは空の読み取り専用 tmpfs に置き換え、起動時に存在しないときは HTML 親ディレクトリを読み取り専用 tmpfs で覆って既存項目を読み取り専用 bind mount し `ssi` を除く隔離により保護します（起動後にホストへ SSI が作成・変更されても view からは見えません）。SSI 親ディレクトリの所有者・権限異常、シンボリックリンク・非ディレクトリ、未対応の項目、mount 検証失敗時は view の起動を拒否します（fail closed）。CGI は同時に 1 つだけ実行します。
 - **外部コマンド**: 既存の `cmd.cgi` バイナリは実行せず、Rust 製の安全な代替を使用します。GET は確認画面のみ、POST で確定し、FIFO へ書き込むのは専用の cmd ヘルパーだけです。認可は Nagios 設定（`cgi.cfg` / `objects.cache`）を操作直前に再判定します。シャットダウン・再起動など一部の操作は未対応です。
 - **HTTPS とセッション**: Rust 製 HTTPS サーバーは HTTP/1.1 のみを提供し、Host 検証、セッション、CSRF 対策、回数制限、TLS 証明書の世代管理と `nagiwrap tls reload` を備えます。Web プロセスは製品自身の seccomp によりソケット作成・外向き通信を制限します。
 - **設定の信頼性**: 認可に使う `cgi.cfg` や `passwd` などは、所有者・権限・リンク数・ACL・同一性を確認し、信頼できない場合は CGI 閲覧や外部コマンドを拒否して fail closed にします。Nagios の監視は継続し、Apache は mask したままにします。

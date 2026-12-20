@@ -16,7 +16,7 @@ Nagiwrap は新しい監視製品や総合セキュリティ製品ではなく�
 - **診断・判定**: `scan`（読み取り専用診断）、`scan --export`、`assess`、`status`、`guide`。日本語・英語の出力に対応（`--lang ja|en`、ロケールによる自動選択）。
 - **導入・復帰・解除**: `plan`（読み取り専用の事前確認）、`apply`、`rollback`、`uninstall`。すべて管理者の明示操作で行い、自動切り替え・自動 rollback は行いません。
 - **HTTPS 公開経路と認証**: Rust 製 HTTPS サーバー、Nagios の `passwd` を使うログイン、メモリ上のセッション、CSRF 対策、回数制限、`nagiwrap-auth` による認証分離。
-- **CGI 実行基盤**: 読み取り専用 Nagios CGI（13 種）を隔離された view プロセスで実行。EL8〜10 では専用 mount namespace 内で SSI ディレクトリを空の読み取り専用 tmpfs に置き換え、ホストの SSI ファイルを CGI から参照・実行できないようにします（EL7 は検証済み HTML コピーから SSI を除外）。`cmd.cgi` は既存バイナリを実行せず、安全な Rust 代替（GET は確認画面、POST で確定）を提供します。
+- **CGI 実行基盤**: 読み取り専用 Nagios CGI（13 種）を隔離された view プロセスで実行。EL8〜10 では専用 mount namespace 内で、SSI ディレクトリが存在するときは空の読み取り専用 tmpfs に置き換え、起動時に存在しないときは HTML 親ディレクトリを読み取り専用 tmpfs で覆って既存項目を読み取り専用 bind mount し `ssi` を除くことで、起動後にホストへ SSI が作成・変更されても CGI から参照・実行できないようにします（EL7 は検証済み HTML コピーから SSI を除外）。`cmd.cgi` は既存バイナリを実行せず、安全な Rust 代替（GET は確認画面、POST で確定）を提供します。
 - **同梱の脆弱性・対処スナップショット**: 基準日 2026-12-06、15 CVE / 128 レコード、鮮度 90 日。DB・鍵・ネットワーク・利用者登録なしでオフライン確認できます。
 - **任意の署名済み脆弱性 DB**: `db status` / `db verify` / `db import` / `db update --url`。既存の署名・失効・DB 検証機構は維持していますが、本番の DB 鍵・配信は未整備・保留です。
 
