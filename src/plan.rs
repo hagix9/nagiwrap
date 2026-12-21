@@ -67,6 +67,7 @@ impl Decision {
 pub struct Plan {
     pub decision: Decision,
     pub install_state: InstallState,
+    pub mode: crate::deploy::Mode,
     pub checks: Vec<Check>,
     pub planned: Vec<(String, String)>,
     pub unchanged: Vec<(String, String)>,
@@ -84,6 +85,11 @@ pub struct PlanInputs {
     /// In-tree (rcgen) self-signed generation works; openssl is not
     /// required (P41-NB02). `None` = could not be confirmed.
     pub tls_generation: Option<bool>,
+    /// Phase 1 coexistence selection. Dedicated is the historical default.
+    pub mode: crate::deploy::Mode,
+    pub coexist: Option<crate::deploy::CoexistSpec>,
+    /// Runtime Apache reload preconditions (only queried for coexist plan).
+    pub coexist_reload: Result<(), String>,
 }
 
 fn chk(
@@ -122,6 +128,84 @@ fn planned_changes() -> Vec<(String, String)> {
         (
             "Nagiwrap の unit を有効化・起動し、公開経路（HTTPS 443 / HTTP リダイレクト / ログイン必須）を loopback で検証してから完了を記録する",
             "enable and start the Nagiwrap units and verify the published path (HTTPS 443 / HTTP redirect / login required) over loopback before recording completion",
+        ),
+    ]
+    .iter()
+    .map(|(a, b)| (a.to_string(), b.to_string()))
+    .collect()
+}
+
+fn planned_changes_coexist(spec: Option<crate::deploy::CoexistSpec>) -> Vec<(String, String)> {
+    let ports = |ja: bool| match spec {
+        Some(s) => {
+            let h = s
+                .http_port
+                .map(|p| {
+                    if ja {
+                        format!("、HTTP リダイレクト {}", p)
+                    } else {
+                        format!(", HTTP redirect {}", p)
+                    }
+                })
+                .unwrap_or_default();
+            if ja {
+                format!("HTTPS {}（明示指定）{}", s.https_port, h)
+            } else {
+                format!("HTTPS {} (explicit){}", s.https_port, h)
+            }
+        }
+        None => "未指定".into(),
+    };
+    [
+        (
+            "変更台帳（/var/lib/nagiwrap/ledger.json、schema 7）に計画・変更前状態・旧設定の復元情報を記録する".to_string(),
+            "record the plan, pre-change state and restoration metadata in the change ledger (/var/lib/nagiwrap/ledger.json, schema 7)".to_string(),
+        ),
+        (
+            "専用アカウント・バイナリ・web.conf・選択ポート用の nagiwrap-web.socket・TLS ストア・その他管理資産を配置する".to_string(),
+            "place the dedicated accounts, binary, web.conf, generated nagiwrap-web.socket for the selected ports, TLS store and other managed assets".to_string(),
+        ),
+        (
+            "標準 /etc/httpd/conf.d/nagios.conf だけをバックアップ後にコメントのみのプレースホルダへ置換し、httpd -t と systemctl reload httpd で反映する（Apache は停止・restart・mask しない）".to_string(),
+            "back up only the stock /etc/httpd/conf.d/nagios.conf, replace it with a comment-only placeholder, then run httpd -t and systemctl reload httpd (never stop/restart/mask Apache)".to_string(),
+        ),
+        (
+            format!(
+                "Nagiwrap の HTTPS 待受 {} を起動し、旧 Apache Nagios 経路の拒否・認証/CGI/SSI 隔離・loopback 公開経路を検証してから完了を記録する",
+                ports(true)
+            ),
+            format!(
+                "start Nagiwrap HTTPS {} and verify the old Apache Nagios route is denied plus authentication/CGI/SSI isolation and the loopback publication path before completion",
+                ports(false)
+            ),
+        ),
+    ]
+    .iter()
+    .map(|(a, b)| (a.clone(), b.clone()))
+    .collect()
+}
+
+fn unchanged_items_coexist() -> Vec<(String, String)> {
+    [
+        (
+            "Apache の既存 Listen IP・ポート、他 VirtualHost、DocumentRoot、他アプリの設定ファイル",
+            "Apache's existing Listen IPs/ports, other VirtualHosts, DocumentRoots and other applications' configuration files",
+        ),
+        (
+            "PHP / PHP-FPM のパッケージ・設定・プロセス・listen",
+            "PHP / PHP-FPM packages, configuration, processes and listeners",
+        ),
+        (
+            "Apache の TLS 証明書・秘密鍵・mod_ssl 設定",
+            "Apache TLS certificates, private keys and mod_ssl configuration",
+        ),
+        (
+            "Nagios Core 本体・監視設定・プラグイン・通知・履歴（再起動・reload しない）",
+            "Nagios Core, monitoring configuration, plugins, notifications and history (never restarted or reloaded)",
+        ),
+        (
+            "Apache は stop / restart / disable / mask / unmask しない（構文検査後の graceful reload のみ）",
+            "Apache is never stopped, restarted, disabled, masked or unmasked (only graceful reload after syntax check)",
         ),
     ]
     .iter()
@@ -224,33 +308,178 @@ pub fn judge(f: &Facts, inp: &PlanInputs) -> Plan {
         ),
     });
 
-    // --- dedicated host / Apache other use ---
-    checks.push(match f.apache.dedicated {
-        Tri::Yes => chk(
-            "dedicated-host",
-            S::Pass,
-            "Apache は Nagios の公開にだけ使われています（専用ホスト）",
-            "Apache serves only Nagios (a dedicated host)",
-        ),
-        Tri::No => chk(
-            "dedicated-host",
-            S::Fail,
-            format!(
-                "Apache の他用途利用の可能性が {} 件の理由で示されました",
-                f.apache.dedicated_reasons.len()
+    // --- dedicated host / Apache other use (dedicated mode only) ---
+    if inp.mode == crate::deploy::Mode::Dedicated {
+        checks.push(match f.apache.dedicated {
+            Tri::Yes => chk(
+                "dedicated-host",
+                S::Pass,
+                "Apache は Nagios の公開にだけ使われています（専用ホスト）",
+                "Apache serves only Nagios (a dedicated host)",
             ),
-            format!(
-                "Apache appears to serve other purposes ({} reasons)",
-                f.apache.dedicated_reasons.len()
+            Tri::No => chk(
+                "dedicated-host",
+                S::Fail,
+                format!(
+                    "Apache の他用途利用の可能性が {} 件の理由で示されました",
+                    f.apache.dedicated_reasons.len()
+                ),
+                format!(
+                    "Apache appears to serve other purposes ({} reasons)",
+                    f.apache.dedicated_reasons.len()
+                ),
             ),
-        ),
-        Tri::Unknown => chk(
-            "dedicated-host",
-            S::Unknown,
-            "専用ホストかどうか判定できませんでした",
-            "whether this is a dedicated host could not be determined",
-        ),
-    });
+            Tri::Unknown => chk(
+                "dedicated-host",
+                S::Unknown,
+                "専用ホストかどうか判定できませんでした",
+                "whether this is a dedicated host could not be determined",
+            ),
+        });
+    } else {
+        // --- coexistence: conservative Apache inspection + explicit ports ---
+        let cf = &f.apache.coexist;
+        let reasons = cf.reasons.join("; ");
+        checks.push(match cf.status {
+            crate::apachecfg::CoexistStatus::Ready => chk(
+                "coexist-apache",
+                S::Pass,
+                "Apache 構成は共存モードの対応範囲内です（標準 nagios.conf、信頼済み設定、80/443 のみ）",
+                "the Apache configuration is within the coexistence supported subset (stock nagios.conf, trusted configs, ports 80/443 only)",
+            ),
+            crate::apachecfg::CoexistStatus::Unsupported => chk(
+                "coexist-apache",
+                S::Fail,
+                format!("Apache 構成は共存モードの対応範囲外です: {reasons}"),
+                format!("the Apache configuration is outside the coexistence supported subset: {reasons}"),
+            ),
+            crate::apachecfg::CoexistStatus::Unknown => chk(
+                "coexist-apache",
+                S::Unknown,
+                format!("Apache 構成の安全性を確認できませんでした: {reasons}"),
+                format!("the Apache configuration could not be confirmed safe: {reasons}"),
+            ),
+        });
+        checks.push(match &inp.coexist_reload {
+            Ok(()) => chk(
+                "coexist-reload",
+                S::Pass,
+                "Apache は active で graceful reload 可能です（MainPID あり、httpd@ instance なし）",
+                "Apache is active and can be gracefully reloaded (MainPID present, no httpd@ instances)",
+            ),
+            Err(e) => chk(
+                "coexist-reload",
+                S::Fail,
+                format!("Apache の稼働または reload 可否を確認できません: {e}"),
+                format!("Apache running state or reload capability cannot be confirmed: {e}"),
+            ),
+        });
+        let port_owner = f.apache.port_owners.as_ref().ok().cloned();
+        let actual_ports = f.apache.listen_ports.as_ref().ok().cloned();
+        let port_check = match inp.coexist {
+            None => (
+                S::Fail,
+                "共存モードの HTTPS ポートが指定されていません".to_string(),
+                "no coexistence HTTPS port was specified".to_string(),
+            ),
+            Some(s)
+                if !s.valid()
+                    || s.https_port == 80
+                    || s.https_port == 443
+                    || s.http_port.is_some_and(|p| p == 80 || p == 443) =>
+            {
+                (
+                    S::Fail,
+                    "共存ポートは 80/443 以外の有効なポートで指定してください".to_string(),
+                    "coexistence ports must be valid and must not be 80/443".to_string(),
+                )
+            }
+            Some(s) => {
+                let candidates: Vec<u16> = [Some(s.https_port), s.http_port]
+                    .into_iter()
+                    .flatten()
+                    .collect();
+                let conflict_by_listener = port_owner
+                    .as_ref()
+                    .map(|m| candidates.iter().any(|p| m.contains_key(p)));
+                let conflict_by_config = actual_ports
+                    .as_ref()
+                    .map(|ps| candidates.iter().any(|p| ps.contains(p)));
+                let apache_on_old = port_owner.as_ref().map(|m| {
+                    let old_ok = [80u16, 443]
+                        .iter()
+                        .any(|p| m.get(p).is_some_and(|v| v.iter().any(|x| x == "httpd")));
+                    let other_bad = [80u16, 443].iter().any(|p| {
+                        m.get(p)
+                            .is_some_and(|v| v.iter().any(|x| x != "httpd" && x != "systemd"))
+                    });
+                    (old_ok, other_bad)
+                });
+                if conflict_by_listener == Some(true) || conflict_by_config == Some(true) {
+                    (
+                        S::Fail,
+                        "指定ポートは既存の待受/ Apache Listen と競合します".to_string(),
+                        "a selected port conflicts with an existing listener or Apache Listen"
+                            .to_string(),
+                    )
+                } else if conflict_by_listener.is_none() || conflict_by_config.is_none() {
+                    (
+                        S::Unknown,
+                        "待受ポートの競合を確認できませんでした".to_string(),
+                        "port conflicts could not be confirmed".to_string(),
+                    )
+                } else if port_owner.is_none() {
+                    (
+                        S::Unknown,
+                        "Apache の待受を確認できませんでした".to_string(),
+                        "Apache listeners could not be confirmed".to_string(),
+                    )
+                } else {
+                    match apache_on_old {
+                        Some((true, false)) => (
+                            S::Pass,
+                            format!(
+                                "指定ポート {} は空いており、Apache は既存 80/443 を維持しています",
+                                candidates
+                                    .iter()
+                                    .map(u16::to_string)
+                                    .collect::<Vec<_>>()
+                                    .join("/")
+                            ),
+                            format!(
+                                "selected port(s) {} are free and Apache keeps its existing 80/443 listeners",
+                                candidates
+                                    .iter()
+                                    .map(u16::to_string)
+                                    .collect::<Vec<_>>()
+                                    .join("/")
+                            ),
+                        ),
+                        Some((_, true)) => (
+                            S::Fail,
+                            "80/443 に Apache 以外のプロセスが待ち受けており共存構成を確認できません"
+                                .to_string(),
+                            "a non-Apache process listens on 80/443; coexistence cannot be established"
+                                .to_string(),
+                        ),
+                        _ => (
+                            S::Fail,
+                            "Apache は 80/443 で稼働していません（共存モードは稼働中の Apache を対象にします）"
+                                .to_string(),
+                            "Apache is not listening on 80/443 (coexistence requires a running Apache)"
+                                .to_string(),
+                        ),
+                    }
+                }
+            }
+        };
+        checks.push(chk(
+            "coexist-ports",
+            port_check.0,
+            port_check.1,
+            port_check.2,
+        ));
+    }
 
     // --- Apache units / current exposure / port conflict ---
     let httpd_unit = f.unit("httpd.service");
@@ -278,45 +507,46 @@ pub fn judge(f: &Facts, inp: &PlanInputs) -> Plan {
             "the httpd.service state could not be confirmed",
         ),
     });
-    // TCP 80 and 443, IPv4 and IPv6 (the `ss` listing carries both
-    // families; owners merged per port). Apache is identified by the
-    // exact process name `httpd`, never a substring. An unconfirmed
-    // owner is Unknown, never a pass (P41-NB01).
-    let owners = f.apache.port_owners.as_ref().ok();
-    let on_443 = owners.and_then(|m| m.get(&443).cloned());
-    checks.push(match &on_443 {
-        Some(v) if !v.is_empty() && v.iter().all(|s| s == "httpd") => chk(
-            "current-exposure",
-            S::Info,
-            "現在は Apache が 443 を公開しています",
-            "Apache currently publishes port 443",
-        ),
-        Some(v) if !v.is_empty() => chk(
-            "current-exposure",
-            S::Info,
-            "443 を使用中のプロセスを確認しました（下記の競合確認を参照）",
-            "a process using port 443 was confirmed (see the conflict checks below)",
-        ),
-        Some(_) => chk(
-            "current-exposure",
-            S::Unknown,
-            "443 の公開プロセスの所有者を確認できませんでした",
-            "the owner of the process publishing port 443 could not be confirmed",
-        ),
-        None => chk(
-            "current-exposure",
-            S::Info,
-            "443 の公開プロセスは確認できませんでした",
-            "no process publishing port 443 was confirmed",
-        ),
-    });
-    for port in [80u16, 443u16] {
-        let id: &'static str = if port == 80 {
-            "port-80-conflict"
-        } else {
-            "port-443-conflict"
-        };
-        let verdict = match owners {
+    if inp.mode == crate::deploy::Mode::Dedicated {
+        // TCP 80 and 443, IPv4 and IPv6 (the `ss` listing carries both
+        // families; owners merged per port). Apache is identified by the
+        // exact process name `httpd`, never a substring. An unconfirmed
+        // owner is Unknown, never a pass (P41-NB01).
+        let owners = f.apache.port_owners.as_ref().ok();
+        let on_443 = owners.and_then(|m| m.get(&443).cloned());
+        checks.push(match &on_443 {
+            Some(v) if !v.is_empty() && v.iter().all(|s| s == "httpd") => chk(
+                "current-exposure",
+                S::Info,
+                "現在は Apache が 443 を公開しています",
+                "Apache currently publishes port 443",
+            ),
+            Some(v) if !v.is_empty() => chk(
+                "current-exposure",
+                S::Info,
+                "443 を使用中のプロセスを確認しました（下記の競合確認を参照）",
+                "a process using port 443 was confirmed (see the conflict checks below)",
+            ),
+            Some(_) => chk(
+                "current-exposure",
+                S::Unknown,
+                "443 の公開プロセスの所有者を確認できませんでした",
+                "the owner of the process publishing port 443 could not be confirmed",
+            ),
+            None => chk(
+                "current-exposure",
+                S::Info,
+                "443 の公開プロセスは確認できませんでした",
+                "no process publishing port 443 was confirmed",
+            ),
+        });
+        for port in [80u16, 443u16] {
+            let id: &'static str = if port == 80 {
+                "port-80-conflict"
+            } else {
+                "port-443-conflict"
+            };
+            let verdict = match owners {
             None => (S::Unknown, format!("ポート {port} の使用状況を確認できませんでした"), format!("port {port} usage could not be confirmed")),
             Some(m) => match m.get(&port) {
                 None => (
@@ -348,7 +578,8 @@ pub fn judge(f: &Facts, inp: &PlanInputs) -> Plan {
                 }
             },
         };
-        checks.push(chk(id, verdict.0, verdict.1, verdict.2));
+            checks.push(chk(id, verdict.0, verdict.1, verdict.2));
+        }
     }
 
     // --- admin account / default password ---
@@ -793,12 +1024,21 @@ pub fn judge(f: &Facts, inp: &PlanInputs) -> Plan {
         Decision::Ready
     };
 
+    let (planned, unchanged) = if inp.mode == crate::deploy::Mode::Coexist {
+        (
+            planned_changes_coexist(inp.coexist),
+            unchanged_items_coexist(),
+        )
+    } else {
+        (planned_changes(), unchanged_items())
+    };
     Plan {
         decision,
         install_state: state,
+        mode: inp.mode,
         checks,
-        planned: planned_changes(),
-        unchanged: unchanged_items(),
+        planned,
+        unchanged,
     }
 }
 
@@ -1221,6 +1461,9 @@ pub fn render_current(v: &LedgerView, l: Lang) -> String {
                 "publication" => t(l, "公開", "publication"),
                 "sign_in" => t(l, "認証", "sign-in"),
                 "cgi" => t(l, "CGI", "CGI"),
+                "mode" => t(l, "モード", "mode"),
+                "legacy_nagios" => t(l, "旧Nagios経路", "legacy Nagios route"),
+                "server_apache" => t(l, "Apache稼働", "Apache"),
                 _ => t(l, "外部コマンド", "commands"),
             };
             let val = match v {
@@ -1230,6 +1473,11 @@ pub fn render_current(v: &LedgerView, l: Lang) -> String {
                 "stopped" => t(l, "停止", "stopped"),
                 "available" => t(l, "利用可", "available"),
                 "unavailable" => t(l, "利用不可", "unavailable"),
+                "dedicated" => t(l, "専用", "dedicated"),
+                "coexist" => t(l, "共存", "coexist"),
+                "disabled" => t(l, "無効化済み", "disabled"),
+                "exposed" => t(l, "露出", "exposed"),
+                "running" => t(l, "稼働中", "running"),
                 _ => t(l, "未確認", "unconfirmed"),
             };
             format!("{name} {val}")
@@ -1259,6 +1507,11 @@ pub fn status_json(v: &LedgerView) -> serde_json::Value {
     serde_json::json!({
         "schema": 2,
         "install_state": v.state.code(),
+        "mode": ledger.map(|l| l.mode.as_str()),
+        "coexist_ports": ledger.and_then(|l| l.coexist.as_ref()).map(|c| serde_json::json!({
+            "https_port": c.spec.https_port,
+            "http_port": c.spec.http_port,
+        })),
         "phase": ledger.map(|l| l.phase.as_str()),
         "op": ledger.map(|l| l.op.as_str()),
         "updated_at": ledger.map(|l| l.updated_at),
@@ -1306,6 +1559,7 @@ mod tests {
         let p = Plan {
             decision: Decision::NotReady,
             install_state: InstallState::NotInstalled,
+            mode: crate::deploy::Mode::Dedicated,
             checks: vec![Check {
                 id: "formal-units",
                 status: CheckStatus::Fail,

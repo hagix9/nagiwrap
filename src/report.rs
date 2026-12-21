@@ -734,6 +734,15 @@ pub fn scan_with_protection(
         "external_auth": ap.custom_auth,
         "dedicated_host": ap.dedicated.code(),
         "dedicated_host_reasons": ap.dedicated_reasons,
+        "coexistence": {
+            "status": ap.coexist.status.code(),
+            "reasons": ap.coexist.reasons.iter().map(|s| parse::sanitize(s)).collect::<Vec<_>>(),
+            "notices": ap.coexist.notices.iter().map(|s| parse::sanitize(s)).collect::<Vec<_>>(),
+            "listen_ports": ap.coexist.listen_ports,
+            "other_configs": ap.coexist.other_configs,
+            "placeholder_present": ap.coexist.placeholder_present,
+            "supported_scope": "ports_80_443_trusted_include_tree_stock_nagios_conf_no_htaccess_overrides",
+        },
     });
     if ap.dedicated == Tri::Unknown && ap.httpd_rpm.is_some() {
         unv.add("apache.dedicated_host", "cannot_be_asserted");
@@ -1759,6 +1768,35 @@ pub fn render_scan(v: &Value, l: Lang) -> String {
         &mut o,
         t(l, "専用ホストの判定理由", "dedicated-host reasons"),
         &a["dedicated_host_reasons"],
+        l,
+    );
+    let co = &a["coexistence"];
+    line(
+        &mut o,
+        t(l, "共存モードの構成判定", "coexistence configuration"),
+        &co["status"],
+        l,
+    );
+    line(
+        &mut o,
+        t(l, "共存モードの判定理由", "coexistence reasons"),
+        &co["reasons"],
+        l,
+    );
+    line(
+        &mut o,
+        t(
+            l,
+            "共存モードの待受ポート（設定）",
+            "coexistence configured ports",
+        ),
+        &co["listen_ports"],
+        l,
+    );
+    line(
+        &mut o,
+        t(l, "共存モードの注意", "coexistence notices"),
+        &co["notices"],
         l,
     );
 

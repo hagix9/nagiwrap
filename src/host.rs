@@ -64,6 +64,7 @@ pub const VERIFY_PACKAGES: &[&str] = &[
     "httpd-core",
     "mod_ssl",
     "php",
+    "php-common",
     "php-fpm",
     "mod_http2",
     // EL9: owns conf.modules.d/00-lua.conf, installed with httpd as a weak
@@ -281,6 +282,10 @@ pub enum Cmd {
     /// Phase 4-3-R2 (8.1): `systemctl show --no-pager -p UnitPath` (the
     /// directories systemd loads units from, generators included)
     UnitPathShow,
+    /// Phase 1 coexistence: `systemctl show --no-pager -p Id -p LoadState
+    /// -p ActiveState -p SubState -p UnitFileState -p MainPID -p CanReload
+    /// httpd.service` (whether the running Apache accepts a graceful reload).
+    HttpdCoexistState,
 }
 
 /// The dedicated account names (`deploy::ACCOUNTS`), as `getent` keys.
@@ -531,6 +536,28 @@ impl Cmd {
             Cmd::UnitPathShow => (
                 "/usr/bin/systemctl",
                 vec!["show", "--no-pager", "-p", "UnitPath"],
+            ),
+            Cmd::HttpdCoexistState => (
+                "/usr/bin/systemctl",
+                vec![
+                    "show",
+                    "--no-pager",
+                    "-p",
+                    "Id",
+                    "-p",
+                    "LoadState",
+                    "-p",
+                    "ActiveState",
+                    "-p",
+                    "SubState",
+                    "-p",
+                    "UnitFileState",
+                    "-p",
+                    "MainPID",
+                    "-p",
+                    "CanReload",
+                    "httpd.service",
+                ],
             ),
         }
     }
@@ -860,6 +887,9 @@ pub enum Admin {
     /// Phase 4-2-R1: `httpd -t` (Apache's own configuration syntax check;
     /// changes nothing)
     HttpdConfigTest,
+    /// Phase 1 coexistence (Owner O-02): graceful reload of the running
+    /// Apache after `httpd -t`; never stop/restart/mask/unmask.
+    HttpdReload,
     /// `userdel NAME` (no `-r`: the accounts have no home)
     UserDel(&'static str),
     /// `groupdel NAME`
@@ -921,6 +951,7 @@ impl Admin {
         Some(match self {
             Admin::GroupAdd(n) if admin_account_ok(n) => ("/usr/sbin/groupadd", vec!["-r", n]),
             Admin::HttpdConfigTest => ("/usr/sbin/httpd", vec!["-t"]),
+            Admin::HttpdReload => (sc, vec!["--no-ask-password", "reload", "httpd.service"]),
             Admin::UserDel(n) if admin_account_ok(n) => ("/usr/sbin/userdel", vec![n]),
             Admin::GroupDel(n) if admin_account_ok(n) => ("/usr/sbin/groupdel", vec![n]),
             Admin::GetentPasswd(n) if admin_account_ok(n) => ("/usr/bin/getent", vec!["passwd", n]),
@@ -966,7 +997,7 @@ impl Admin {
 
     pub fn timeout(&self) -> Duration {
         match self {
-            Admin::Start(_) | Admin::Stop(_) => Duration::from_secs(120),
+            Admin::Start(_) | Admin::Stop(_) | Admin::HttpdReload => Duration::from_secs(120),
             Admin::DaemonReload => Duration::from_secs(60),
             Admin::GroupAdd(_) | Admin::UserAdd { .. } | Admin::UserDel(_) | Admin::GroupDel(_) => {
                 Duration::from_secs(60)

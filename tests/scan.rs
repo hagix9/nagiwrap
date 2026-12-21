@@ -557,6 +557,9 @@ fn only_allowlisted_read_only_commands_run() {
         Cmd::RpmQueryModule,
         Cmd::RpmVerify,
         Cmd::RpmQueryList,
+        // Phase 1 coexistence scanner: read-only signed header query of the
+        // nagios RPM (the same read-only query already allowed for apply).
+        Cmd::RpmEl9Package,
         Cmd::SystemctlVersion,
         Cmd::SystemctlShow,
         Cmd::SystemctlShowSocket,

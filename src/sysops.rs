@@ -110,6 +110,39 @@ pub trait Sys {
     /// The publication probe (`pubcheck::verify`): failures, empty when
     /// verified.
     fn probe(&self, host: &str, fingerprint: &str) -> Vec<String>;
+    /// Phase 1 coexistence: `pubcheck::verify_ports` for the selected
+    /// ports. The default keeps existing test doubles dedicated-only.
+    fn probe_ports(
+        &self,
+        host: &str,
+        fingerprint: &str,
+        https_port: u16,
+        http_port: Option<u16>,
+    ) -> Vec<String> {
+        if https_port == 443 && http_port == Some(80) {
+            self.probe(host, fingerprint)
+        } else {
+            vec!["the selected coexistence port probe is not available".into()]
+        }
+    }
+    /// Phase 1 coexistence: read the SELinux type of `path` (the third
+    /// field of its context) when SELinux is enforcing. `Ok(None)` means
+    /// SELinux is not enforcing on this system (or this is a fixture that
+    /// does not model it); an error means the label could not be confirmed
+    /// and a caller must not proceed with a replacement.
+    fn selinux_context_type(&self, _path: &str) -> Result<Option<String>, String> {
+        Ok(None)
+    }
+    /// Phase 1 coexistence: old Apache `/nagios/` and CGI route is denied
+    /// (404/403) on the given Apache listener.
+    fn legacy_route_disabled(&self, port: u16, tls: bool, v6: bool) -> Result<(), String> {
+        let r = self.auth_probe(port, tls, v6);
+        if r.starts_with("status 404") || r.starts_with("status 403") {
+            Ok(())
+        } else {
+            Err(format!("the old Nagios route on port {port} is not denied"))
+        }
+    }
     /// The leaf fingerprint of the TLS generation in use.
     fn tls_fingerprint(&self, tls_dir: &str) -> Result<String, String>;
     /// The unauthenticated answer of the Nagios CGI over loopback
@@ -630,6 +663,49 @@ impl Sys for RealSys {
 
     fn probe(&self, host: &str, fingerprint: &str) -> Vec<String> {
         crate::pubcheck::verify(host, fingerprint)
+    }
+    fn probe_ports(
+        &self,
+        host: &str,
+        fingerprint: &str,
+        https_port: u16,
+        http_port: Option<u16>,
+    ) -> Vec<String> {
+        crate::pubcheck::verify_ports(host, fingerprint, https_port, http_port)
+    }
+    fn legacy_route_disabled(&self, port: u16, tls: bool, v6: bool) -> Result<(), String> {
+        crate::pubcheck::legacy_route_disabled(port, tls, v6)
+    }
+    fn selinux_context_type(&self, path: &str) -> Result<Option<String>, String> {
+        let enforce_path = "/sys/fs/selinux/enforce";
+        let enforce = match std::fs::read_to_string(enforce_path) {
+            Ok(v) => v,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(_) => {
+                return Err(format!(
+                    "{path}: the SELinux state cannot be confirmed; the label is unconfirmed"
+                ))
+            }
+        };
+        if enforce.trim() != "1" {
+            return Ok(None);
+        }
+        // The SELinux context of a file is stored in its `security.selinux`
+        // extended attribute; read it without following symlinks and
+        // without spawning a helper process.
+        let mut buf = [0u8; 512];
+        let n = match rustix::fs::lgetxattr(path, "security.selinux", &mut buf) {
+            Ok(n) => n,
+            Err(_) => return Err(format!("{path}: SELinux label cannot be read")),
+        };
+        let bytes = &buf[..n];
+        let bytes = bytes.strip_suffix(&[0]).unwrap_or(bytes);
+        let context = String::from_utf8_lossy(bytes).trim().to_string();
+        let ty = context.split(':').nth(2).unwrap_or("");
+        if ty.is_empty() || context.contains('?') {
+            return Err(format!("{path}: SELinux label is not available"));
+        }
+        Ok(Some(ty.to_string()))
     }
 
     fn tls_fingerprint(&self, tls_dir: &str) -> Result<String, String> {

@@ -27,7 +27,7 @@ pub const EMBEDDED_JSON: &str = include_str!("../assets/vuln-snapshot.json");
 /// compiled snapshot does not match this release record, and
 /// `build_snapshot.py --check` checks this constant against the asset.
 pub const EMBEDDED_SHA256: &str =
-    "f6925ab729cb3463bc853e119efa859c18fc5e85229226f50db72fb5db3480f3";
+    "0b7321e12fdee87d90390208be6f5079a1d5391f983874461b5252596f4006e2";
 pub const MAX_SNAPSHOT: usize = 2 * 1024 * 1024;
 const MAX_DEPTH: usize = 6;
 const MAX_TEXT: usize = 4096;
@@ -194,6 +194,10 @@ pub struct ProtectionState {
     pub sign_in: Option<String>,
     pub cgi: Option<String>,
     pub commands: Option<String>,
+    /// Phase 1 coexistence protection facts (from current_state facets).
+    pub mode: Option<String>,
+    pub legacy_nagios: Option<String>,
+    pub server_apache: Option<String>,
 }
 
 impl ProtectionState {
@@ -206,6 +210,9 @@ impl ProtectionState {
             sign_in: None,
             cgi: None,
             commands: None,
+            mode: None,
+            legacy_nagios: None,
+            server_apache: None,
         }
     }
     pub fn from_current(kind: &str, facets: &[(&'static str, &'static str)]) -> Self {
@@ -223,6 +230,19 @@ impl ProtectionState {
             sign_in: get("sign_in"),
             cgi: get("cgi"),
             commands: get("commands"),
+            mode: get("mode"),
+            legacy_nagios: get("legacy_nagios"),
+            server_apache: get("server_apache"),
+        }
+    }
+    pub fn is_coexist(&self) -> bool {
+        self.mode.as_deref() == Some("coexist")
+    }
+    fn legacy_disabled(&self) -> Option<bool> {
+        match self.legacy_nagios.as_deref() {
+            Some("disabled") => Some(true),
+            Some("exposed") => Some(false),
+            _ => None,
         }
     }
     fn apache_blocked(&self) -> Option<bool> {
@@ -250,7 +270,10 @@ impl ProtectionState {
     fn is_unprotected(&self) -> bool {
         matches!(
             self.current_kind.as_str(),
-            "not_installed" | "protection_removed" | "apache_start_path_remains"
+            "not_installed"
+                | "protection_removed"
+                | "apache_start_path_remains"
+                | "apache_legacy_route_exposed"
         )
     }
 }
@@ -977,17 +1000,64 @@ fn condition_result(
     if protection.current_kind == "unknown" {
         return (MitigationState::Unverified, "protection_state_unconfirmed");
     }
+    let coexist = protection.is_coexist();
+    let legacy = protection.legacy_disabled();
+    if coexist {
+        // Unknown surfaces in coexistence stay unverified (fail closed);
+        // only the reviewed snapshot surfaces are judged.
+        let known = matches!(
+            rule.surface.as_str(),
+            "apache_public_http"
+                | "php_public_http"
+                | "nagios_cgi_public_path"
+                | "nagios_json_ui"
+                | "cmd_cgi"
+                | "json_query_ui"
+                | "daemon_custom_macro"
+                | "daemon_notification_macro"
+                | "web_login"
+        );
+        if !known {
+            return (MitigationState::Unverified, "unknown_surface_in_coexist");
+        }
+    }
+    // Whole-server Apache/PHP surfaces: while Apache/PHP keep serving other
+    // applications in coexistence mode, Nagiwrap never marks them mitigated.
+    if coexist && (rule.surface == "apache_public_http" || rule.surface == "php_public_http") {
+        return if protection.is_unprotected() || legacy == Some(false) {
+            (MitigationState::NotMitigated, "nagiwrap_not_protecting")
+        } else {
+            (
+                MitigationState::NotMitigated,
+                if rule.surface == "apache_public_http" {
+                    "apache_remains_public_for_other_apps"
+                } else {
+                    "php_remains_public_for_other_apps"
+                },
+            )
+        };
+    }
     let apache = protection.apache_blocked();
     let listening = protection.listening();
-    if protection.is_unprotected() || apache == Some(false) {
+    if protection.is_unprotected() || (!coexist && apache == Some(false)) {
         return (MitigationState::NotMitigated, "nagiwrap_not_protecting");
     }
-    let public_ok = apache == Some(true) && listening == Some(true);
+    if coexist && legacy == Some(false) {
+        return (MitigationState::NotMitigated, "nagiwrap_not_protecting");
+    }
+    let public_ok = if coexist {
+        legacy == Some(true) && listening == Some(true)
+    } else {
+        apache == Some(true) && listening == Some(true)
+    };
     match rule.condition {
         Condition::NagiwrapProtected => {
             if public_ok {
                 (rule.base, "nagiwrap_public_path_verified")
-            } else if apache == Some(false) || protection.is_unprotected() {
+            } else if protection.is_unprotected()
+                || legacy == Some(false)
+                || (!coexist && apache == Some(false))
+            {
                 (MitigationState::NotMitigated, "nagiwrap_not_protecting")
             } else {
                 (MitigationState::Unverified, "protection_state_unconfirmed")
@@ -995,7 +1065,10 @@ fn condition_result(
         }
         Condition::NagiwrapCmdPath => {
             if !public_ok {
-                if apache == Some(false) {
+                if protection.is_unprotected()
+                    || legacy == Some(false)
+                    || (!coexist && apache == Some(false))
+                {
                     (MitigationState::NotMitigated, "nagiwrap_not_protecting")
                 } else {
                     (MitigationState::Unverified, "protection_state_unconfirmed")
@@ -1019,7 +1092,10 @@ fn condition_result(
         }
         Condition::NagiwrapCgiPath => {
             if !public_ok {
-                if apache == Some(false) {
+                if protection.is_unprotected()
+                    || legacy == Some(false)
+                    || (!coexist && apache == Some(false))
+                {
                     (MitigationState::NotMitigated, "nagiwrap_not_protecting")
                 } else {
                     (MitigationState::Unverified, "protection_state_unconfirmed")

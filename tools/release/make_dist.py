@@ -61,7 +61,7 @@ def main() -> int:
     ap.add_argument("--repo", default=ROOT)
     ap.add_argument("--binary", required=True)
     ap.add_argument("--dist", required=True)
-    ap.add_argument("--version", default="0.1.1")
+    ap.add_argument("--version", default="0.2.0")
     ap.add_argument("--commit", required=True)
     ap.add_argument("--epoch", required=True, type=int)
     ap.add_argument("--source-archive", required=False, default="")

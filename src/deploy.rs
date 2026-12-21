@@ -26,6 +26,62 @@ pub const VIEW_DIR: &str = "/var/lib/nagiwrap/view";
 /// that to `init_t`: the tmpfs is labelled `lib_t`).
 pub const VIEW_CGI_DIR: &str = "/var/lib/nagiwrap/view-cgi";
 pub const UNIT_DIR: &str = "/etc/systemd/system";
+/// Phase 1 coexistence: the minimal backup of the stock Apache Nagios
+/// configuration (`/etc/httpd/conf.d/nagios.conf`) and the placeholder that
+/// replaces it while coexistence is applied.
+pub const APACHE_DIR: &str = "/var/lib/nagiwrap/apache";
+pub const APACHE_CONF_BACKUP: &str = "/var/lib/nagiwrap/apache/nagios.conf.orig";
+pub const NAGIOS_APACHE_CONF: &str = "/etc/httpd/conf.d/nagios.conf";
+/// The Apache configuration file's managed placeholder: comments only, no
+/// directive.  It must never change across Nagiwrap versions, so that an
+/// update/refresh recognizes the recorded file by its SHA-256.
+pub const NAGIOS_APACHE_PLACEHOLDER: &str =
+    "# Managed by Nagiwrap (v0.2.0 coexistence): Nagios Apache publication is disabled.\n\
+     # The original configuration is preserved and recorded in the change ledger.\n";
+
+/// The two installation modes. Dedicated is v0.1.1's original mode (Apache
+/// is masked and stopped; Nagiwrap owns 443/80). Coexist leaves Apache and
+/// other applications running and publishes Nagiwrap on an explicitly
+/// selected port.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mode {
+    Dedicated,
+    Coexist,
+}
+
+impl Mode {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Mode::Dedicated => "dedicated",
+            Mode::Coexist => "coexist",
+        }
+    }
+    pub fn parse(s: &str) -> Option<Mode> {
+        match s {
+            "dedicated" => Some(Mode::Dedicated),
+            "coexist" => Some(Mode::Coexist),
+            _ => None,
+        }
+    }
+}
+
+/// The explicitly selected listen ports of coexistence mode (Phase 1
+/// supports port separation only; the address is systemd's wildcard).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CoexistSpec {
+    pub https_port: u16,
+    pub http_port: Option<u16>,
+}
+
+impl CoexistSpec {
+    pub fn valid(&self) -> bool {
+        self.https_port != 0
+            && self
+                .http_port
+                .is_none_or(|p| p != 0 && p != self.https_port)
+    }
+}
+
 /// Runtime directories systemd makes (sockets, `RuntimeDirectory=`).
 pub const RUN_DIR: &str = "/run/nagiwrap";
 pub const RUN_WEB_DIR: &str = "/run/nagiwrap-web";
@@ -401,6 +457,13 @@ pub enum Content {
     /// system gives that file the same device/inode (XFS reuses the inode
     /// number of a deleted file at once).
     Lock,
+    /// The generated `nagiwrap-web.socket` (dedicated output is the
+    /// historical static unit byte for byte; coexistence writes the
+    /// explicitly selected ports).
+    WebSocket,
+    /// The managed copy of the original stock Apache Nagios configuration
+    /// (coexistence mode only).
+    ApacheConfBackup,
 }
 
 /// One created directory or file.
@@ -549,7 +612,11 @@ pub fn path_items() -> Vec<PathItem> {
             owner: Owner::Root,
             group: Owner::Root,
             mode: 0o644,
-            content: Some(Content::Unit(name)),
+            content: Some(if name == "nagiwrap-web.socket" {
+                Content::WebSocket
+            } else {
+                Content::Unit(name)
+            }),
             only: &[],
         });
     }
@@ -563,6 +630,44 @@ pub fn path_items() -> Vec<PathItem> {
             content: Some(Content::Unit(name)),
             only: &[Variant::El7],
         });
+    }
+    v
+}
+
+/// The files and directories this mode creates, including the backup of
+/// the stock Apache Nagios configuration in coexistence mode.
+pub fn path_items_for(mode: Mode) -> Vec<PathItem> {
+    let mut v = path_items();
+    if mode == Mode::Coexist {
+        v.push(PathItem {
+            path: APACHE_DIR,
+            asset_type: AssetType::Directory,
+            owner: Owner::Root,
+            group: Owner::Root,
+            mode: 0o700,
+            content: None,
+            only: &[],
+        });
+        v.push(PathItem {
+            path: APACHE_CONF_BACKUP,
+            asset_type: AssetType::File,
+            owner: Owner::Root,
+            group: Owner::Root,
+            mode: 0o600,
+            content: Some(Content::ApacheConfBackup),
+            only: &[],
+        });
+    }
+    v
+}
+
+/// The publication links for a mode: the enable links of the formal units
+/// and, in dedicated mode only, the Apache masks. Coexistence never masks
+/// Apache.
+pub fn links_for(mode: Mode) -> Vec<LinkItem> {
+    let mut v = links();
+    if mode == Mode::Coexist {
+        v.retain(|l| !is_mask(l));
     }
     v
 }
@@ -629,12 +734,22 @@ pub fn known_paths() -> Vec<String> {
     v.extend(links().into_iter().filter(|l| !is_mask(l)).map(|l| l.path));
     v.push(RUN_DIR.to_string());
     v.push(RUN_WEB_DIR.to_string());
+    // Phase 1 coexistence: a leftover backup or its directory without a
+    // ledger is something under Nagiwrap's formal layout too.
+    v.push(APACHE_DIR.to_string());
+    v.push(APACHE_CONF_BACKUP.to_string());
     v
 }
 
 /// The generated `web.conf`. `names` are the server names (validated by
 /// the caller with the web's own parser before anything is written).
-pub fn web_conf(
+/// The generated `web.conf` for a mode. Dedicated output is byte-for-byte
+/// the v0.1.1 text; coexistence writes the explicitly selected ports and
+/// only enables HTTP redirection when a port was given.
+#[allow(clippy::too_many_arguments)]
+pub fn web_conf_for(
+    mode: Mode,
+    spec: Option<CoexistSpec>,
     names: &[String],
     web_uid: u32,
     web_gid: u32,
@@ -642,6 +757,14 @@ pub fn web_conf(
     auth_passwd: &str,
     v: Variant,
 ) -> String {
+    let (https_port, http_port, http_redirect) = match (mode, spec) {
+        (Mode::Dedicated, _) | (_, None) => (443u16, 80u16, true),
+        (Mode::Coexist, Some(s)) => (
+            s.https_port,
+            s.http_port.unwrap_or(80),
+            s.http_port.is_some(),
+        ),
+    };
     // Phase 4-2-EL7: the view runs the verified copies (checked against
     // their manifest and their RPM source on every request) and the web
     // serves the verified HTML copies
@@ -659,9 +782,9 @@ pub fn web_conf(
     format!(
         "# Generated by `nagiwrap apply` (Phase 4-2). Managed by the change ledger.\n\
          server_names = {}\n\
-         https_port = 443\n\
-         http_port = 80\n\
-         http_redirect = true\n\
+         https_port = {https_port}\n\
+         http_port = {http_port}\n\
+         http_redirect = {http_redirect}\n\
          tls_dir = {TLS_DIR}\n\
          tls_source = self-signed\n\
          tls_group = {web_gid}\n\
@@ -676,5 +799,47 @@ pub fn web_conf(
          nagios_cgi_cfg = /etc/nagios/cgi.cfg\n\
          {el7}",
         names.join(", ")
+    )
+}
+
+/// The generated web socket unit for a mode: dedicated is the historical
+/// static unit unchanged; coexistence has the explicit HTTPS listener and,
+/// only when requested, the HTTP redirect listener.
+pub fn web_socket_text(mode: Mode, spec: Option<CoexistSpec>) -> Option<String> {
+    let base = include_str!("../assets/units/nagiwrap-web.socket");
+    match (mode, spec) {
+        (Mode::Dedicated, _) | (_, None) => Some(base.to_string()),
+        (Mode::Coexist, Some(s)) if s.valid() => {
+            let mut t = base.replace(
+                "ListenStream=443",
+                &format!("ListenStream={}", s.https_port),
+            );
+            match s.http_port {
+                Some(p) => t = t.replace("ListenStream=80", &format!("ListenStream={p}")),
+                None => t = t.replace("ListenStream=80\n", ""),
+            }
+            Some(t)
+        }
+        _ => None,
+    }
+}
+
+pub fn web_conf(
+    names: &[String],
+    web_uid: u32,
+    web_gid: u32,
+    auth_uid: u32,
+    auth_passwd: &str,
+    v: Variant,
+) -> String {
+    web_conf_for(
+        Mode::Dedicated,
+        None,
+        names,
+        web_uid,
+        web_gid,
+        auth_uid,
+        auth_passwd,
+        v,
     )
 }

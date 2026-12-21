@@ -49,6 +49,8 @@ struct Node {
 
 const FP: &str = "abababababababababababababababababababababababababababababababab";
 const IP: &str = "192.0.2.10";
+/// Synthetic stock Nagios Apache configuration for the coexistence fixture.
+const EL9_COEXIST_NAGIOS: &str = "ScriptAlias /nagios/cgi-bin \"/usr/lib64/nagios/cgi-bin/\"\n<Directory \"/usr/lib64/nagios/cgi-bin/\">\n  AllowOverride None\n  Options ExecCGI\n  Require all granted\n</Directory>\nAlias /nagios \"/usr/share/nagios/html\"\n<Directory \"/usr/share/nagios/html\">\n  Options None\n  AllowOverride None\n  AuthName \"Nagios Core\"\n  AuthType Basic\n  AuthUserFile /etc/nagios/passwd\n  Require valid-user\n</Directory>\n";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct State {
@@ -154,6 +156,15 @@ struct World {
     stale_deleted: Cell<bool>,
     /// Phase 4-4-A: `systemctl show` of the helpers fails
     starts_show_fail: Cell<bool>,
+    /// Phase 1 coexistence fixture: Apache listens on 80 and 443, the web
+    /// socket uses the selected ports, and the reload/placeholder behavior
+    /// is active.
+    coexist: Cell<bool>,
+    httpd_reload_ok: Cell<bool>,
+    reloads: Cell<u32>,
+    httpd_pid_after_reload: Cell<Option<u32>>,
+    rpm_ql: RefCell<String>,
+    rpm_verify: RefCell<String>,
 }
 
 /// Phase 4-2-R3: the identity the fixture's TLS stage gives what it makes
@@ -296,7 +307,63 @@ impl World {
             procs_unreadable: Cell::new(false),
             stale_deleted: Cell::new(false),
             starts_show_fail: Cell::new(false),
+            coexist: Cell::new(false),
+            httpd_reload_ok: Cell::new(true),
+            reloads: Cell::new(0),
+            httpd_pid_after_reload: Cell::new(None),
+            rpm_ql: RefCell::new(String::new()),
+            rpm_verify: RefCell::new(String::new()),
         }
+    }
+
+    fn httpd_pid(&self) -> u32 {
+        if self.reloads.get() > 0 {
+            self.httpd_pid_after_reload.get().unwrap_or(1234)
+        } else {
+            1234
+        }
+    }
+
+    /// The dedicated fixture plus a synthetic Apache application, the stock
+    /// Nagios configuration and its signed RPM metadata.
+    fn coexist_ready() -> World {
+        let w = World::el9();
+        let stock = EL9_COEXIST_NAGIOS;
+        let mut s = w.s.borrow_mut();
+        for d in ["/etc/httpd", "/etc/httpd/conf.d", "/var/www/app"] {
+            s.fs.entry(d.to_string()).or_insert(dir(0o755));
+        }
+        s.fs.insert(
+            "/etc/httpd/conf/httpd.conf".into(),
+            file(b"ServerRoot \"/etc/httpd\"\nListen 80\nIncludeOptional conf.d/*.conf\n"),
+        );
+        s.fs.insert(
+            "/etc/httpd/conf.d/nagios.conf".into(),
+            file(stock.as_bytes()),
+        );
+        s.fs.insert(
+            "/etc/httpd/conf.d/app.conf".into(),
+            file(b"<VirtualHost *:80>\n  DocumentRoot \"/var/www/app\"\n</VirtualHost>\n"),
+        );
+        s.fs.insert(
+            "/var/www/app/index.php".into(),
+            file(b"<?php echo 'synthetic';\n"),
+        );
+        s.fs.insert(
+            "/etc/httpd/conf.d/nagios.conf".into(),
+            file(stock.as_bytes()),
+        );
+        drop(s);
+        w.coexist.set(true);
+        w.rpm_ql
+            .replace("/etc/httpd/conf/httpd.conf\n/etc/httpd/conf.d/nagios.conf\n".into());
+        w.rpm_verify
+            .replace("package nagiwrap-end-of-list-sentinel is not installed\n".into());
+        let digest = hex(stock.as_bytes());
+        w.rpm_pkg.replace(format!(
+            "C\t1\nV\t0\tHeader V4 RSA/SHA256 Signature, key ID 350d275d: OK\nS\tRSA/SHA256, Mon Jan  1 00:00:00 2024, Key ID 8a3872bf350d275d\nN\tnagios\t(none)\t4.5.9\t1.el9\tx86_64\t8\nF\t{digest}\t100644\troot\troot\t17\t/etc/httpd/conf.d/nagios.conf\nE\nZ\n"
+        ));
+        w
     }
 
     fn state(&self) -> State {
@@ -348,6 +415,36 @@ impl World {
             Some(Node { obj: Obj::Link(t), .. }) if t == "/dev/null"
         )
     }
+}
+
+fn web_ports_in(s: &State) -> Vec<u16> {
+    if let Some(Node {
+        obj: Obj::File(b), ..
+    }) = s.fs.get(deploy::WEB_CONF)
+    {
+        let t = String::from_utf8_lossy(b);
+        let get = |k: &str| -> Option<u16> {
+            t.lines()
+                .find_map(|l| l.trim().strip_prefix(k))
+                .and_then(|v| v.trim().parse::<u16>().ok())
+        };
+        let https = get("https_port =");
+        let http = get("http_port =");
+        let redirect = t.lines().any(|l| l.trim() == "http_redirect = true");
+        let mut v = Vec::new();
+        if let Some(p) = https {
+            v.push(p);
+        }
+        if redirect {
+            if let Some(p) = http {
+                v.push(p);
+            }
+        }
+        if !v.is_empty() {
+            return v;
+        }
+    }
+    vec![443, 80]
 }
 
 fn parent(p: &str) -> String {
@@ -462,11 +559,41 @@ impl Host for World {
             None => Err(Unavail::NotFound),
         }
     }
-    fn read_text_diag(&self, _p: &str, _m: u64) -> Result<(String, PathTrust), Unavail> {
-        Err(Unavail::NotApplicable)
+    fn read_text_diag(&self, p: &str, m: u64) -> Result<(String, PathTrust), Unavail> {
+        // The fixture's lstat already applies the strict directory rule;
+        // root-owned, non-writable files in those directories are verified.
+        let t = self.read_text(p, m)?;
+        Ok((t, PathTrust::Verified))
     }
-    fn lstat_diag(&self, _p: &str) -> Result<(Meta, PathTrust), Unavail> {
-        Err(Unavail::NotApplicable)
+    fn lstat_diag(&self, p: &str) -> Result<(Meta, PathTrust), Unavail> {
+        match self.lstat(p) {
+            Ok(m) => Ok((m, PathTrust::Verified)),
+            Err(Unavail::Untrusted) => {
+                // Real lstat_diag still returns the file's metadata with an
+                // Unverified path trust when a directory on the path is
+                // group-writable (the fixture's plain lstat is stricter).
+                let s = self.s.borrow();
+                let n = s.fs.get(p).ok_or(Unavail::NotFound)?;
+                Ok((
+                    Meta {
+                        kind: match n.obj {
+                            Obj::File(_) => Kind::File,
+                            Obj::Dir => Kind::Dir,
+                            Obj::Link(_) => Kind::Symlink,
+                        },
+                        mode: n.mode,
+                        uid: n.uid,
+                        gid: n.gid,
+                        size: match &n.obj {
+                            Obj::File(b) => b.len() as u64,
+                            _ => 0,
+                        },
+                    },
+                    PathTrust::Unverified,
+                ))
+            }
+            Err(e) => Err(e),
+        }
     }
     fn list_dir(&self, p: &str) -> Result<Vec<String>, Unavail> {
         // Phase 4-2-R3: the entries' names (the view directory's check)
@@ -680,7 +807,7 @@ impl Host for World {
                 let mut t = String::new();
                 for id in nagiwrap::host::PUBLICATION_SERVICES {
                     let pid = match (*id, s.active.contains(*id)) {
-                        ("httpd.service", true) => 1234,
+                        ("httpd.service", true) => self.httpd_pid(),
                         ("nagiwrap-web.service", true) => 4242,
                         ("nagiwrap-auth.service", true) => 4343,
                         ("nagiwrap-cmd.service", true) if self.cmd_flapping.get() => {
@@ -698,17 +825,25 @@ impl Host for World {
                 let mut t = "State Recv-Q Send-Q Local Address:Port Peer Address:Port Process\n"
                     .to_string();
                 if s.active.contains("httpd.service") && !self.httpd_no_listen.get() {
-                    t += &format!(
-                        "LISTEN 0 511 {}:{} *:* users:((\"httpd\",pid=1234,fd=4))\n",
-                        self.httpd_addr.borrow(),
-                        self.httpd_port.get()
-                    );
+                    let ports: Vec<u16> = if self.coexist.get() {
+                        vec![80, 443]
+                    } else {
+                        vec![self.httpd_port.get()]
+                    };
+                    for p in ports {
+                        t += &format!(
+                            "LISTEN 0 511 {}:{} *:* users:((\"httpd\",pid={},fd=4))\n",
+                            self.httpd_addr.borrow(),
+                            p,
+                            self.httpd_pid()
+                        );
+                    }
                 }
                 if self.extra_listener.get() {
                     t += "LISTEN 0 128 0.0.0.0:443 0.0.0.0:* users:((\"stunnel\",pid=777,fd=3))\n";
                 }
                 if s.active.contains("nagiwrap-web.socket") {
-                    for p in [443, 80] {
+                    for p in web_ports_in(&s) {
                         t +=
                             &format!("LISTEN 0 4096 *:{p} *:* users:((\"systemd\",pid=1,fd=40))\n");
                     }
@@ -725,7 +860,7 @@ impl Host for World {
                     "/run/dbus/system_bus_socket   dbus.socket   dbus.service\nkobject-uevent 1   systemd-udevd-kernel.socket   systemd-udevd.service\n/run/nagiwrap/view.sock   nagiwrap-view.socket   nagiwrap-view@1-1-992.service\n                                 nagiwrap-view@0-1-992.service\n/run/systemd/coredump   systemd-coredump.socket   -\n/run/lvm/lvmpolld.socket   lvm2-lvmpolld.socket   lvm2-lvmpolld.service\nvsock::22   sshd-vsock.socket   -\n[::]:9090   cockpit.socket   cockpit.service\n",
                 );
                 if s.active.contains("nagiwrap-web.socket") {
-                    for p in [443, 80] {
+                    for p in web_ports_in(&s) {
                         t += &format!("[::]:{p} nagiwrap-web.socket nagiwrap-web.service\n");
                     }
                 }
@@ -742,6 +877,8 @@ impl Host for World {
             // systemd 252's search path (Rocky Linux 9), generators included
             Cmd::UnitPathShow => out("UnitPath=/etc/systemd/system.control /run/systemd/system.control /run/systemd/transient /run/systemd/generator.early /etc/systemd/system /etc/systemd/system.attached /run/systemd/system /run/systemd/system.attached /run/systemd/generator /usr/local/lib/systemd/system /usr/lib/systemd/system /run/systemd/generator.late\n".into()),
             Cmd::RpmEl9Package => out(self.rpm_pkg.borrow().clone()),
+            Cmd::RpmQueryList => out(self.rpm_ql.borrow().clone()),
+            Cmd::RpmVerify => out(self.rpm_verify.borrow().clone()),
             // Phase 4-3-R2 (P43R1-N02): the web's connections
             Cmd::HelperStartsShow if self.starts_show_fail.get() => Err(Unavail::CommandFailed(1)),
             Cmd::HelperStartsShow => {
@@ -772,6 +909,15 @@ impl Host for World {
                     String::new()
                 },
             ),
+            Cmd::HttpdCoexistState => {
+                let active = s.active.contains("httpd.service");
+                out(format!(
+                    "Id=httpd.service\nLoadState=loaded\nActiveState={}\nSubState=running\nUnitFileState=enabled\nMainPID={}\nCanReload={}\n",
+                    if active { "active" } else { "inactive" },
+                    if active { self.httpd_pid() } else { 0 },
+                    if self.httpd_reload_ok.get() { "yes" } else { "no" }
+                ))
+            }
             _ => Err(Unavail::CommandNotFound),
         }
     }
@@ -1075,7 +1221,9 @@ impl Sys for World {
                                 continue;
                             }
                             "nagiwrap-web.socket" => {
-                                if s.active.contains("httpd.service") {
+                                if s.active.contains("httpd.service")
+                                    && web_ports_in(s).iter().any(|p| *p == 80 || *p == 443)
+                                {
                                     code = 1;
                                     return Ok(());
                                 }
@@ -1130,6 +1278,13 @@ impl Sys for World {
                         && children(s, deploy::RUN_DIR).is_empty()
                     {
                         s.fs.remove(deploy::RUN_DIR);
+                    }
+                }
+                Admin::HttpdReload => {
+                    if !self.httpd_reload_ok.get() || !s.active.contains("httpd.service") {
+                        code = 1;
+                    } else {
+                        self.reloads.set(self.reloads.get() + 1);
                     }
                 }
                 _ => {}
@@ -1241,6 +1396,37 @@ impl Sys for World {
         }
         v
     }
+    fn probe_ports(
+        &self,
+        host: &str,
+        fingerprint: &str,
+        https_port: u16,
+        http_port: Option<u16>,
+    ) -> Vec<String> {
+        let s = self.s.borrow();
+        let mut v = Vec::new();
+        if !self.probe_ok.get() {
+            v.push("injected probe failure".into());
+        }
+        if !s.active.contains("nagiwrap-web.socket") {
+            v.push("not served by Nagiwrap".into());
+        }
+        if fingerprint != FP || host != IP {
+            v.push("wrong certificate or name".into());
+        }
+        let ports = web_ports_in(&s);
+        if !ports.contains(&https_port) || http_port.is_some_and(|p| !ports.contains(&p)) {
+            v.push("selected port differs from the installed web.conf".into());
+        }
+        v
+    }
+    fn legacy_route_disabled(&self, _port: u16, _tls: bool, _v6: bool) -> Result<(), String> {
+        let s = self.s.borrow();
+        match s.fs.get(deploy::NAGIOS_APACHE_CONF).map(|n| &n.obj) {
+            Some(Obj::File(b)) if b == deploy::NAGIOS_APACHE_PLACEHOLDER.as_bytes() => Ok(()),
+            _ => Err("the old Nagios route is not denied".into()),
+        }
+    }
     fn view_probe(&self) -> Result<(), String> {
         let s = self.s.borrow();
         if !self.view_ok.get() {
@@ -1253,10 +1439,16 @@ impl Sys for World {
     }
     fn auth_probe(&self, port: u16, _tls: bool, _v6: bool) -> String {
         let s = self.s.borrow();
-        if port == self.httpd_port.get()
-            && s.active.contains("httpd.service")
-            && !self.httpd_no_listen.get()
-        {
+        let listening = if self.coexist.get() {
+            (port == 80 || port == 443)
+                && s.active.contains("httpd.service")
+                && !self.httpd_no_listen.get()
+        } else {
+            port == self.httpd_port.get()
+                && s.active.contains("httpd.service")
+                && !self.httpd_no_listen.get()
+        };
+        if listening {
             if self.httpd_open.get() {
                 "status 200".into()
             } else {
@@ -1316,6 +1508,23 @@ fn inputs() -> ApplyInputs {
         variant: Some(Variant::El9Plus),
         server_names: vec![IP.into()],
         auth_passwd: "/etc/nagios/passwd".into(),
+        mode: nagiwrap::deploy::Mode::Dedicated,
+        coexist: None,
+        refusals: Vec::new(),
+        notices: Vec::new(),
+    }
+}
+
+fn coexist_inputs(https_port: u16, http_port: Option<u16>) -> ApplyInputs {
+    ApplyInputs {
+        variant: Some(Variant::El9Plus),
+        server_names: vec![IP.into()],
+        auth_passwd: "/etc/nagios/passwd".into(),
+        mode: nagiwrap::deploy::Mode::Coexist,
+        coexist: Some(deploy::CoexistSpec {
+            https_port,
+            http_port,
+        }),
         refusals: Vec::new(),
         notices: Vec::new(),
     }
@@ -1329,15 +1538,21 @@ struct Rig {
 
 impl Rig {
     fn new(tag: &str) -> Rig {
+        Self::with(tag, World::el9())
+    }
+    fn new_coexist(tag: &str) -> Rig {
+        Self::with(tag, World::coexist_ready())
+    }
+    fn with(tag: &str, w: World) -> Rig {
         let dir = tmpdir(tag);
         let store = Store::open_or_create(&dir, false).unwrap();
-        Rig {
-            w: World::el9(),
-            dir,
-            store,
-        }
+        Rig { w, dir, store }
     }
     fn run(&self, op: Op) -> install::Report {
+        let i = inputs();
+        self.run_with(op, &i)
+    }
+    fn run_with(&self, op: Op, i: &ApplyInputs) -> install::Report {
         self.w.now.set(self.w.now.get() + 10);
         let w = &self.w;
         let now = || {
@@ -1351,13 +1566,16 @@ impl Rig {
             now: &now,
             diagnose: None,
         };
-        let i = inputs();
-        install::run(&env, op, (op == Op::Apply).then_some(&i))
+        install::run(&env, op, (op == Op::Apply).then_some(i))
     }
     /// Run and catch an injected crash (the process "dies"; the ledger
     /// lock is released as the kernel would).
     fn run_crash(&self, op: Op) -> Option<install::Report> {
-        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.run(op))).ok()
+        let i = inputs();
+        self.run_crash_with(op, &i)
+    }
+    fn run_crash_with(&self, op: Op, i: &ApplyInputs) -> Option<install::Report> {
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.run_with(op, i))).ok()
     }
     fn ledger(&self) -> Option<ledger::Ledger> {
         self.store.load().unwrap()
@@ -1424,6 +1642,27 @@ fn assert_pristine(w: &World, before: &State, ctx: &str) {
     let mut v = s.clone();
     refresh(&mut v);
     assert_eq!(v.view, before.view, "{ctx}: unit files");
+}
+
+/// Coexistence restores the stock nagios.conf by an atomic rename, so its
+/// inode is new; everything else must be exactly as before.
+fn assert_coexist_pristine(w: &World, before: &State, ctx: &str) {
+    let mut got = w.state();
+    let mut want = before.clone();
+    if let (Some(g), Some(w)) = (
+        got.fs.get_mut(deploy::NAGIOS_APACHE_CONF),
+        want.fs.get_mut(deploy::NAGIOS_APACHE_CONF),
+    ) {
+        w.ino = g.ino;
+        w.ctime = g.ctime;
+        g.ino = w.ino;
+    }
+    assert_eq!(got.fs, want.fs, "{ctx}: files");
+    assert_eq!(got.users, before.users, "{ctx}: users");
+    assert_eq!(got.groups, before.groups, "{ctx}: groups");
+    assert_eq!(got.active, before.active, "{ctx}: active units");
+    refresh(&mut got);
+    assert_eq!(got.view, before.view, "{ctx}: unit files");
 }
 
 /// Apache is never re-published by Nagiwrap: when it is not running it
@@ -5386,4 +5625,545 @@ fn p46r1_untrusted_cgi_cfg_is_named_by_status_and_repaired_by_apply() {
     let f = nagiwrap::facts::collect(&r.w);
     assert!(!f.nagios.cgi_cfg_trust.verified());
     assert_eq!(f.nagios.cgi_cfg_issue.code(), "acl");
+}
+
+// ------------------------------------------------- Phase 1 coexistence
+
+fn coexist_snapshot_httpd_other(w: &World) -> Vec<(String, Node)> {
+    let s = w.state();
+    s.fs.into_iter()
+        .filter(|(p, _)| p.starts_with("/etc/httpd/conf.d/app") || p.starts_with("/var/www/app"))
+        .collect()
+}
+
+#[test]
+fn coexist_full_cycle_keeps_apache_and_other_apps() {
+    let r = Rig::new_coexist("coexist-cycle");
+    let pristine = r.w.state();
+    let other_before = coexist_snapshot_httpd_other(&r.w);
+    let stock = EL9_COEXIST_NAGIOS.as_bytes();
+    let i = coexist_inputs(8443, None);
+
+    assert_eq!(done(&r.run_with(Op::Apply, &i)), InstallState::Applied);
+    let s = r.w.state();
+    assert!(s.active.contains("httpd.service"));
+    assert!(!r.w.masked("httpd.service") && !r.w.masked("httpd.socket"));
+    assert_eq!(r.w.reloads.get(), 1);
+    assert_eq!(r.w.httpd_starts.get(), 0);
+    match &s.fs[deploy::NAGIOS_APACHE_CONF].obj {
+        Obj::File(b) => assert_eq!(b, deploy::NAGIOS_APACHE_PLACEHOLDER.as_bytes()),
+        other => panic!("{other:?}"),
+    }
+    match &s.fs[deploy::APACHE_CONF_BACKUP].obj {
+        Obj::File(b) => assert_eq!(b.as_slice(), stock),
+        other => panic!("{other:?}"),
+    }
+    let app_conf = &s.fs["/etc/httpd/conf.d/app.conf"];
+    assert_eq!(coexist_snapshot_httpd_other(&r.w), other_before);
+    assert!(app_conf.mode == 0o644 && app_conf.uid == 0);
+    match &s.fs[deploy::WEB_CONF].obj {
+        Obj::File(b) => {
+            let t = String::from_utf8_lossy(b);
+            assert!(t.contains("https_port = 8443\n"), "{t}");
+            assert!(t.contains("http_port = 80\nhttp_redirect = false\n"), "{t}");
+        }
+        other => panic!("{other:?}"),
+    }
+    match &s.fs["/etc/systemd/system/nagiwrap-web.socket"].obj {
+        Obj::File(b) => {
+            let t = String::from_utf8_lossy(b);
+            assert!(t.contains("ListenStream=8443"), "{t}");
+            assert!(!t.contains("ListenStream=443"), "{t}");
+            assert!(!t.contains("ListenStream=80"), "{t}");
+        }
+        other => panic!("{other:?}"),
+    }
+    let l = r.ledger().unwrap();
+    assert_eq!(l.schema, ledger::SCHEMA_COEXIST);
+    assert_eq!(l.mode, deploy::Mode::Coexist);
+    let c = l.coexist.as_ref().unwrap();
+    assert_eq!(c.spec.https_port, 8443);
+    assert_eq!(c.spec.http_port, None);
+    assert_eq!(c.original.sha256.as_deref(), Some(hex(stock).as_str()));
+    assert_eq!(
+        c.placeholder.sha256.as_deref(),
+        Some(hex(deploy::NAGIOS_APACHE_PLACEHOLDER.as_bytes()).as_str())
+    );
+    ledger::validate_ledger(&l).unwrap();
+    assert!(l
+        .managed
+        .iter()
+        .any(|a| a.target == deploy::APACHE_CONF_BACKUP));
+    assert!(
+        !l.managed
+            .iter()
+            .any(|a| a.target == "/etc/systemd/system/httpd.service"),
+        "coexistence never masks Apache"
+    );
+    let (st, c) = r.status();
+    assert_eq!(st, InstallState::Applied, "{:?}", c.reasons);
+
+    // refresh with the same mode/ports is a confirmed no-op
+    assert!(matches!(
+        r.run_with(Op::Apply, &i).outcome,
+        Outcome::NoOp(InstallState::Applied)
+    ));
+
+    // rollback restores the stock nagios.conf, never stops/starts Apache
+    assert_eq!(done(&r.run(Op::Rollback)), InstallState::RolledBack);
+    let s = r.w.state();
+    assert!(s.active.contains("httpd.service"));
+    assert_eq!(r.w.httpd_starts.get(), 0);
+    assert_eq!(r.w.reloads.get(), 2);
+    match &s.fs[deploy::NAGIOS_APACHE_CONF].obj {
+        Obj::File(b) => assert_eq!(b.as_slice(), stock),
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(coexist_snapshot_httpd_other(&r.w), other_before);
+    assert!(!s.active.iter().any(|u| u.starts_with("nagiwrap-")));
+    assert!(s.fs.contains_key(deploy::APACHE_CONF_BACKUP));
+    assert!(s.users.contains_key("nagiwrap-web"));
+
+    // re-apply the same recorded cycle
+    assert_eq!(done(&r.run_with(Op::Apply, &i)), InstallState::Applied);
+    assert_eq!(r.w.reloads.get(), 3);
+    assert_eq!(r.w.httpd_starts.get(), 0);
+
+    // uninstall from applied restores Apache and removes only Nagiwrap's
+    assert_eq!(done(&r.run(Op::Uninstall)), InstallState::Removed);
+    assert_eq!(r.w.httpd_starts.get(), 0);
+    assert!(r.w.state().active.contains("httpd.service"));
+    // Unlike the base fixture, the atomic replacement gives nagios.conf a
+    // new inode; all content, owner and mode must be identical.
+    let mut got = r.w.state();
+    let mut want = pristine.clone();
+    if let (Some(g), Some(w)) = (
+        got.fs.get_mut(deploy::NAGIOS_APACHE_CONF),
+        want.fs.get_mut(deploy::NAGIOS_APACHE_CONF),
+    ) {
+        w.ino = g.ino;
+        w.ctime = g.ctime;
+    }
+    assert_eq!(got.fs, want.fs, "coexist uninstall: files");
+    assert_eq!(got.users, pristine.users);
+    assert_eq!(got.groups, pristine.groups);
+    assert_eq!(got.active, pristine.active);
+    refresh(&mut got);
+    assert_eq!(got.view, pristine.view);
+    let l = r.ledger().unwrap();
+    assert!(l.managed.iter().all(|a| a.state == AssetState::Released));
+    assert!(l
+        .managed
+        .iter()
+        .any(|a| a.target == deploy::APACHE_CONF_BACKUP && a.state == AssetState::Released));
+}
+
+#[test]
+fn coexist_http_redirect_port_is_managed_and_restored() {
+    let r = Rig::new_coexist("coexist-http");
+    let pristine = r.w.state();
+    let i = coexist_inputs(8443, Some(8080));
+    assert_eq!(done(&r.run_with(Op::Apply, &i)), InstallState::Applied);
+    let s = r.w.state();
+    match &s.fs[deploy::WEB_CONF].obj {
+        Obj::File(b) => {
+            let t = String::from_utf8_lossy(b);
+            assert!(t.contains("https_port = 8443\n"), "{t}");
+            assert!(
+                t.contains("http_port = 8080\nhttp_redirect = true\n"),
+                "{t}"
+            );
+        }
+        other => panic!("{other:?}"),
+    }
+    match &s.fs["/etc/systemd/system/nagiwrap-web.socket"].obj {
+        Obj::File(b) => {
+            let t = String::from_utf8_lossy(b);
+            assert!(t.contains("ListenStream=8443"), "{t}");
+            assert!(t.contains("ListenStream=8080"), "{t}");
+        }
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(
+        r.ledger().unwrap().coexist.as_ref().unwrap().spec.http_port,
+        Some(8080)
+    );
+    assert_eq!(done(&r.run(Op::Rollback)), InstallState::RolledBack);
+    assert_eq!(done(&r.run(Op::Uninstall)), InstallState::Removed);
+    let mut got = r.w.state();
+    let mut want = pristine.clone();
+    if let (Some(g), Some(w)) = (
+        got.fs.get_mut(deploy::NAGIOS_APACHE_CONF),
+        want.fs.get_mut(deploy::NAGIOS_APACHE_CONF),
+    ) {
+        w.ino = g.ino;
+    }
+    assert_eq!(got.fs, want.fs, "coexist http redirect: files");
+    assert_eq!(got.users, pristine.users);
+    assert_eq!(got.active, pristine.active);
+}
+
+#[test]
+fn coexist_httpd_config_test_failure_puts_original_back_before_reload() {
+    let r = Rig::new_coexist("coexist-testfail");
+    let pristine = r.w.state();
+    let i = coexist_inputs(8443, None);
+    r.w.httpd_conf_ok.set(false);
+    let rep = r.run_with(Op::Apply, &i);
+    match &rep.outcome {
+        Outcome::Failed {
+            recorded: true,
+            detail,
+            ..
+        } => {
+            assert!(detail.contains("put back before reload"), "{detail}")
+        }
+        other => panic!("{other:?}"),
+    }
+    let s = r.w.state();
+    assert_eq!(r.w.reloads.get(), 0, "httpd was not reloaded");
+    assert_eq!(r.w.httpd_starts.get(), 0);
+    assert!(s.active.contains("httpd.service"));
+    match &s.fs[deploy::NAGIOS_APACHE_CONF].obj {
+        Obj::File(b) => assert_eq!(b.as_slice(), EL9_COEXIST_NAGIOS.as_bytes()),
+        other => panic!("{other:?}"),
+    }
+    assert!(!s.active.contains("nagiwrap-web.socket"));
+    assert_eq!(r.ledger().unwrap().phase, Phase::Failed);
+    // fix the synthetic syntax check, then rollback recovers
+    r.w.httpd_conf_ok.set(true);
+    assert_eq!(done(&r.run(Op::Rollback)), InstallState::RolledBack);
+    assert_eq!(r.w.reloads.get(), 1);
+    assert_eq!(r.w.httpd_starts.get(), 0);
+    assert_eq!(done(&r.run(Op::Uninstall)), InstallState::Removed);
+    assert_coexist_pristine(&r.w, &pristine, "config test failure recovered");
+}
+
+#[test]
+fn coexist_reload_failure_is_fail_closed_and_rollback_config_failure_keeps_placeholder() {
+    let r = Rig::new_coexist("coexist-reloadfail");
+    let pristine = r.w.state();
+    let i = coexist_inputs(8443, None);
+    r.w.httpd_reload_ok.set(false);
+    let rep = r.run_with(Op::Apply, &i);
+    match &rep.outcome {
+        Outcome::Failed { recorded: true, .. } => {}
+        other => panic!("{other:?}"),
+    }
+    let s = r.w.state();
+    assert!(s.active.contains("httpd.service"));
+    match &s.fs[deploy::NAGIOS_APACHE_CONF].obj {
+        Obj::File(b) => assert_eq!(b, deploy::NAGIOS_APACHE_PLACEHOLDER.as_bytes()),
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(r.ledger().unwrap().phase, Phase::Failed);
+    // a rollback whose httpd -t fails puts the placeholder back and fails
+    r.w.httpd_reload_ok.set(true);
+    r.w.httpd_conf_ok.set(false);
+    let rep = r.run(Op::Rollback);
+    assert!(
+        matches!(rep.outcome, Outcome::Failed { recorded: true, .. }),
+        "{rep:?}"
+    );
+    let s = r.w.state();
+    assert!(s.active.contains("httpd.service"));
+    match &s.fs[deploy::NAGIOS_APACHE_CONF].obj {
+        Obj::File(b) => assert_eq!(b, deploy::NAGIOS_APACHE_PLACEHOLDER.as_bytes()),
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(r.w.reloads.get(), 0);
+    // with the check passing, rollback restores and uninstall is clean
+    r.w.httpd_conf_ok.set(true);
+    assert_eq!(done(&r.run(Op::Rollback)), InstallState::RolledBack);
+    assert_eq!(r.w.reloads.get(), 1);
+    assert_eq!(r.w.httpd_starts.get(), 0);
+    assert_eq!(done(&r.run(Op::Uninstall)), InstallState::Removed);
+    assert_coexist_pristine(&r.w, &pristine, "reload failure recovered");
+}
+
+#[test]
+fn coexist_mainpid_change_across_reload_is_refused() {
+    let r = Rig::new_coexist("coexist-pid");
+    let i = coexist_inputs(8443, None);
+    r.w.httpd_pid_after_reload.set(Some(5678));
+    let rep = r.run_with(Op::Apply, &i);
+    match &rep.outcome {
+        Outcome::Failed {
+            recorded: true,
+            detail,
+            ..
+        } => {
+            assert!(detail.contains("MainPID changed"), "{detail}")
+        }
+        other => panic!("{other:?}"),
+    }
+    assert!(r.w.state().active.contains("httpd.service"));
+    match &r.w.state().fs[deploy::NAGIOS_APACHE_CONF].obj {
+        Obj::File(b) => assert_eq!(b, deploy::NAGIOS_APACHE_PLACEHOLDER.as_bytes()),
+        other => panic!("{other:?}"),
+    }
+    r.w.httpd_pid_after_reload.set(None);
+    assert_eq!(done(&r.run(Op::Rollback)), InstallState::RolledBack);
+    assert_eq!(r.w.httpd_starts.get(), 0);
+    assert_eq!(done(&r.run(Op::Uninstall)), InstallState::Removed);
+}
+
+#[test]
+fn coexist_failed_replace_and_post_replace_crash_recover() {
+    // failure at the rename gate, before the placeholder is in place: the
+    // temporary file is proven, removed by rollback, and Apache stays up
+    let r = Rig::new_coexist("coexist-prename");
+    let pristine = r.w.state();
+    let i = coexist_inputs(8443, None);
+    r.w.fail_label
+        .replace(Some("rename /etc/httpd/conf.d/nagios.conf".into()));
+    let rep = r.run_with(Op::Apply, &i);
+    assert!(
+        matches!(rep.outcome, Outcome::Failed { recorded: true, .. }),
+        "{rep:?}"
+    );
+    r.w.fail_label.replace(None);
+    let s = r.w.state();
+    assert!(s.active.contains("httpd.service"));
+    assert!(s
+        .fs
+        .contains_key("/etc/httpd/conf.d/nagios.conf.nagiwrap-new"));
+    match &s.fs[deploy::NAGIOS_APACHE_CONF].obj {
+        Obj::File(b) => assert_eq!(b.as_slice(), EL9_COEXIST_NAGIOS.as_bytes()),
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(r.w.reloads.get(), 0);
+    assert_eq!(done(&r.run(Op::Rollback)), InstallState::RolledBack);
+    assert!(!r
+        .w
+        .state()
+        .fs
+        .contains_key("/etc/httpd/conf.d/nagios.conf.nagiwrap-new"));
+    assert_eq!(done(&r.run(Op::Uninstall)), InstallState::Removed);
+    assert_coexist_pristine(&r.w, &pristine, "pre-rename failure recovered");
+
+    // a crash right after the rename took effect (the placeholder is on
+    // disk, the ledger transaction is interrupted)
+    let probe = Rig::new_coexist("coexist-probe");
+    assert_eq!(done(&probe.run_with(Op::Apply, &i)), InstallState::Applied);
+    let ops = probe.w.ops.borrow().clone();
+    let k = ops
+        .iter()
+        .position(|l| l == "rename /etc/httpd/conf.d/nagios.conf")
+        .expect("rename gate");
+    let r = Rig::new_coexist("coexist-crash");
+    let pristine = r.w.state();
+    r.w.fault.set(Some((k, Mode::Crash)));
+    assert!(r.run_crash_with(Op::Apply, &i).is_none());
+    r.w.fault.set(None);
+    let s = r.w.state();
+    assert!(s.active.contains("httpd.service"));
+    match &s.fs[deploy::NAGIOS_APACHE_CONF].obj {
+        Obj::File(b) => assert_eq!(b, deploy::NAGIOS_APACHE_PLACEHOLDER.as_bytes()),
+        other => panic!("{other:?}"),
+    }
+    assert!(matches!(
+        r.run(Op::Apply).outcome,
+        Outcome::Refused(_) | Outcome::Failed { .. }
+    ));
+    assert_eq!(done(&r.run(Op::Rollback)), InstallState::RolledBack);
+    match &r.w.state().fs[deploy::NAGIOS_APACHE_CONF].obj {
+        Obj::File(b) => assert_eq!(b.as_slice(), EL9_COEXIST_NAGIOS.as_bytes()),
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(done(&r.run(Op::Uninstall)), InstallState::Removed);
+    assert_coexist_pristine(&r.w, &pristine, "post-rename crash recovered");
+}
+
+#[test]
+fn coexist_tampered_placeholder_or_backup_is_refused() {
+    // a third party's nagios.conf is never overwritten by rollback
+    let r = Rig::new_coexist("coexist-tamper");
+    let pristine = r.w.state();
+    let i = coexist_inputs(8443, None);
+    assert_eq!(done(&r.run_with(Op::Apply, &i)), InstallState::Applied);
+    r.w.s.borrow_mut().fs.insert(
+        deploy::NAGIOS_APACHE_CONF.into(),
+        file(b"Alias /nagios /tmp/elsewhere\n"),
+    );
+    let before = r.w.state();
+    let rep = r.run(Op::Rollback);
+    assert!(matches!(rep.outcome, Outcome::Refused(_)), "{rep:?}");
+    assert_eq!(r.w.state().fs, before.fs);
+    assert_eq!(r.w.reloads.get(), 1);
+    // the recorded placeholder back in place: rollback succeeds
+    r.w.s.borrow_mut().fs.insert(
+        deploy::NAGIOS_APACHE_CONF.into(),
+        file(deploy::NAGIOS_APACHE_PLACEHOLDER.as_bytes()),
+    );
+    assert_eq!(done(&r.run(Op::Rollback)), InstallState::RolledBack);
+    match &r.w.state().fs[deploy::NAGIOS_APACHE_CONF].obj {
+        Obj::File(b) => assert_eq!(b.as_slice(), EL9_COEXIST_NAGIOS.as_bytes()),
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(done(&r.run(Op::Uninstall)), InstallState::Removed);
+    assert_coexist_pristine(&r.w, &pristine, "placeholder tamper");
+    // a changed backup refuses rollback before any change; the recorded
+    // creation inode is part of the identity, so restoring bytes alone is
+    // not adopted as Nagiwrap's backup
+    let r = Rig::new_coexist("coexist-tamper-backup");
+    assert_eq!(done(&r.run_with(Op::Apply, &i)), InstallState::Applied);
+    r.w.s.borrow_mut().fs.insert(
+        deploy::APACHE_CONF_BACKUP.into(),
+        file(b"not the recorded original\n"),
+    );
+    let before = r.w.state();
+    let rep = r.run(Op::Rollback);
+    assert!(matches!(rep.outcome, Outcome::Refused(_)), "{rep:?}");
+    assert_eq!(r.w.state().fs, before.fs);
+    assert_eq!(r.w.reloads.get(), 1);
+}
+
+#[test]
+fn coexist_transition_from_dedicated_rollback_reuses_assets_and_store() {
+    let r = Rig::new_coexist("coexist-transition");
+    let i_ded = inputs();
+    let i_co = coexist_inputs(8443, None);
+    // v0.1.1 dedicated apply: schema 6, Apache masked/stopped, 443/80 held
+    assert_eq!(done(&r.run_with(Op::Apply, &i_ded)), InstallState::Applied);
+    let l = r.ledger().unwrap();
+    assert_eq!(l.schema, ledger::SCHEMA);
+    assert_eq!(l.mode, deploy::Mode::Dedicated);
+    assert!(r.w.masked("httpd.service"));
+    assert!(!r.w.state().active.contains("httpd.service"));
+    let tls_before = r.w.state().fs[&format!("{}/current", deploy::TLS_DIR)].clone();
+    let users_before = r.w.state().users.clone();
+    // rollback in dedicated mode (Apache is started again)
+    assert_eq!(done(&r.run(Op::Rollback)), InstallState::RolledBack);
+    assert!(r.w.state().active.contains("httpd.service"));
+    assert!(!r.w.masked("httpd.service"));
+    // R1 real-v0.1.1 migration: the running candidate binary differs from
+    // the binary the dedicated installation recorded; the transition must
+    // atomically replace it like web.conf and the socket unit.
+    r.w.binary.replace(NEW_BINARY.to_vec());
+    // then apply with --mode coexist: transition from the dedicated record
+    assert_eq!(done(&r.run_with(Op::Apply, &i_co)), InstallState::Applied);
+    assert_eq!(
+        binary_node(&r.w).obj,
+        Obj::File(NEW_BINARY.to_vec()),
+        "the coexistence transition installs the running candidate binary"
+    );
+    let l = r.ledger().unwrap();
+    assert_eq!(l.schema, ledger::SCHEMA_COEXIST);
+    assert_eq!(l.mode, deploy::Mode::Coexist);
+    assert_eq!(l.coexist.as_ref().unwrap().spec.https_port, 8443);
+    ledger::validate_ledger(&l).unwrap();
+    assert!(r.w.state().active.contains("httpd.service"));
+    assert!(!r.w.masked("httpd.service"));
+    assert_eq!(r.w.state().users, users_before, "accounts are reused");
+    assert_eq!(
+        r.w.state().fs[&format!("{}/current", deploy::TLS_DIR)],
+        tls_before,
+        "the TLS generation is reused"
+    );
+    match &r.w.state().fs[deploy::NAGIOS_APACHE_CONF].obj {
+        Obj::File(b) => assert_eq!(b, deploy::NAGIOS_APACHE_PLACEHOLDER.as_bytes()),
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(
+        r.w.httpd_starts.get(),
+        1,
+        "only the dedicated rollback started Apache"
+    );
+    // uninstall returns to the original host state
+    let pristine = World::coexist_ready().state();
+    assert_eq!(done(&r.run(Op::Uninstall)), InstallState::Removed);
+    assert_eq!(r.w.httpd_starts.get(), 1);
+    assert_coexist_pristine(&r.w, &pristine, "transition uninstall");
+}
+
+#[test]
+fn coexist_rollback_after_package_update_uses_only_verified_rpmnew() {
+    let r = Rig::new_coexist("coexist-rpmupdate");
+    let i = coexist_inputs(8443, None);
+    assert_eq!(done(&r.run_with(Op::Apply, &i)), InstallState::Applied);
+    // the signed package is updated: a newer stock nagios.conf digest
+    let newer = format!("{EL9_COEXIST_NAGIOS}# newer stock from package update\n");
+    let d2 = hex(newer.as_bytes());
+    let pkg =
+        r.w.rpm_pkg
+            .borrow()
+            .lines()
+            .map(|l| {
+                if l.starts_with("F\t") && l.ends_with("/etc/httpd/conf.d/nagios.conf") {
+                    let mut f: Vec<&str> = l.split('\t').collect();
+                    f[1] = &d2;
+                    f.join("\t")
+                } else {
+                    l.to_string()
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+            + "\n";
+    r.w.rpm_pkg.replace(pkg);
+    let before = r.w.state();
+    // no .rpmnew: rollback refuses to put the old configuration back
+    let rep = r.run(Op::Rollback);
+    assert!(matches!(rep.outcome, Outcome::Refused(_)), "{rep:?}");
+    assert_eq!(r.w.state().fs, before.fs);
+    assert_eq!(r.w.reloads.get(), 1);
+    // a .rpmnew that does not match the current signed digest is refused
+    r.w.s.borrow_mut().fs.insert(
+        "/etc/httpd/conf.d/nagios.conf.rpmnew".into(),
+        file(b"an unverified file\n"),
+    );
+    let rep = r.run(Op::Rollback);
+    assert!(matches!(rep.outcome, Outcome::Refused(_)), "{rep:?}");
+    assert_eq!(
+        r.w.state().fs[deploy::NAGIOS_APACHE_CONF].obj,
+        Obj::File(deploy::NAGIOS_APACHE_PLACEHOLDER.as_bytes().to_vec())
+    );
+    // the verified newer stock .rpmnew is accepted for the restoration
+    r.w.s.borrow_mut().fs.insert(
+        "/etc/httpd/conf.d/nagios.conf.rpmnew".into(),
+        file(newer.as_bytes()),
+    );
+    assert_eq!(done(&r.run(Op::Rollback)), InstallState::RolledBack);
+    assert!(r.w.state().active.contains("httpd.service"));
+    match &r.w.state().fs[deploy::NAGIOS_APACHE_CONF].obj {
+        Obj::File(b) => assert_eq!(b.as_slice(), newer.as_bytes()),
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(r.w.reloads.get(), 2);
+    assert_eq!(r.w.httpd_starts.get(), 0);
+    // uninstall from rolled back removes the managed assets only
+    assert_eq!(done(&r.run(Op::Uninstall)), InstallState::Removed);
+    assert!(r.w.state().active.contains("httpd.service"));
+    assert!(!r.w.state().fs.contains_key(deploy::APACHE_CONF_BACKUP));
+    assert!(r
+        .w
+        .state()
+        .fs
+        .contains_key("/etc/httpd/conf.d/nagios.conf.rpmnew"));
+}
+
+#[test]
+fn coexist_refresh_refuses_when_another_nagios_route_appears() {
+    let r = Rig::new_coexist("coexist-extra-route");
+    let i = coexist_inputs(8443, None);
+    assert_eq!(done(&r.run_with(Op::Apply, &i)), InstallState::Applied);
+    r.w.s.borrow_mut().fs.insert(
+        "/etc/httpd/conf.d/zz-other-route.conf".into(),
+        file(b"Alias /nagios-extra \"/usr/share/nagios/html\"\n"),
+    );
+    let before = r.w.state();
+    let rep = r.run_with(Op::Apply, &i);
+    assert!(matches!(rep.outcome, Outcome::Refused(_)), "{rep:?}");
+    assert_eq!(r.w.state().fs, before.fs);
+    assert_eq!(r.w.reloads.get(), 1);
+    // remove the extra route and refresh is a confirmed no-op again
+    r.w.s
+        .borrow_mut()
+        .fs
+        .remove("/etc/httpd/conf.d/zz-other-route.conf");
+    assert!(matches!(
+        r.run_with(Op::Apply, &i).outcome,
+        Outcome::NoOp(InstallState::Applied)
+    ));
 }

@@ -9,6 +9,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod apachecfg;
 pub mod auth;
 pub mod authd;
 pub mod authproto;
@@ -84,8 +85,9 @@ fn help(l: Lang) -> String {
       HTTPS で署名済みバンドルを取得し、db import と同じ検証をして取り込みます。\n\
       ネットワークに接続するのはこのコマンドだけです。証明書の検証は無効にできません。\n\
       プロキシ: HTTPS_PROXY / HTTP_PROXY / NO_PROXY。既定の取得元 URL はありません。\n\
-  nagiwrap plan [--json] [--lang ja|en]\n\
+  nagiwrap plan [--mode dedicated|coexist --https-port PORT [--http-redirect-port PORT]] [--json] [--lang ja|en]\n\
       導入前の確認（読み取り専用）。予定される変更と問題を表示します。終了コード: 0 準備完了 / 2 導入不可 / 3 未確認\n\
+      coexist は明示指定した別 HTTPS ポートで Apache を停止せずに共存します（HTTP リダイレクトは指定時のみ）。\n\
   nagiwrap status [--json] [--lang ja|en]\n\
       導入状態と変更台帳の状態を表示します（読み取り専用・通信なし。公開経路の応答は検査しません）。\n\
       台帳は root だけが読めるため、正確な状態は sudo nagiwrap status で確認します。\n\
@@ -94,10 +96,12 @@ fn help(l: Lang) -> String {
       Web 基盤の証明書を検証して新しい世代として保存し、systemd 経由（nagiwrap-web.service の reload）で\n\
       動作中の Web に読み込ませます。Web のプロセスが新しい世代と指紋を報告したときだけ成功（0）です。\n\
       Nagios は再起動しません。\n\
-  nagiwrap apply [--json] [--lang ja|en]（root）\n\
+  nagiwrap apply [--mode dedicated|coexist --https-port PORT [--http-redirect-port PORT]] [--json] [--lang ja|en]（root）\n\
       正式導入: 台帳に計画と変更前の状態を記録してから、専用ユーザー・バイナリ・設定・証明書・unit を配置し、\n\
-      Apache を mask・停止して Nagiwrap の HTTPS に切り替えます。事前条件はロック取得後と Apache を止める直前に\n\
-      再確認します。公開経路を検証してから完了を記録します。\n\
+      dedicated は Apache を mask・停止して Nagiwrap の HTTPS に切り替えます。\n\
+      coexist は Apache を停止・mask せず、既存の待受を維持したまま標準 nagios.conf だけを台帳記録付きで無効化し、\n\
+      明示指定ポートで Nagiwrap を公開します（構文検査後の graceful reload のみ。他アプリ・PHP は変更しません）。\n\
+      事前条件はロック取得後と Apache を変更する直前に再確認します。公開経路を検証してから完了を記録します。\n\
   nagiwrap rollback [--json] [--lang ja|en]（root）\n\
       Nagiwrap を止め、導入前の Apache の公開経路に戻します。管理資産と台帳は残します（再 apply 可能）。\n\
       導入前に動いていた Apache だけを起動し、httpd -t、待受、認証なしの応答が導入前と同じ場合だけ完了を記録します。\n\
@@ -136,8 +140,9 @@ Usage:\n\
       Fetch a signed bundle over HTTPS and import it with the same checks as db import.\n\
       The only command that uses the network. Certificate checks cannot be turned off.\n\
       Proxy: HTTPS_PROXY / HTTP_PROXY / NO_PROXY. There is no built-in source URL.\n\
-  nagiwrap plan [--json] [--lang ja|en]\n\
+  nagiwrap plan [--mode dedicated|coexist --https-port PORT [--http-redirect-port PORT]] [--json] [--lang ja|en]\n\
       Pre-introduction check (read-only). Shows the planned changes and problems. Exit codes: 0 ready / 2 not ready / 3 unknown\n\
+      coexist publishes Nagiwrap on an explicit alternate HTTPS port without stopping Apache (HTTP redirect only when requested).\n\
   nagiwrap status [--json] [--lang ja|en]\n\
       Shows the installation state and the change-ledger state (read-only, no connection; the publication path's answers are not checked).\n\
       The ledger is readable by root only: run sudo nagiwrap status for the exact state.\n\
@@ -146,10 +151,12 @@ Usage:\n\
       Validate the web certificate, save it as a new generation and have the running web load it\n\
       through systemd (reload of nagiwrap-web.service). Succeeds (0) only when the web's process reports\n\
       the new generation and fingerprint. Nagios is not restarted.\n\
-  nagiwrap apply [--json] [--lang ja|en] (root)\n\
+  nagiwrap apply [--mode dedicated|coexist --https-port PORT [--http-redirect-port PORT]] [--json] [--lang ja|en] (root)\n\
       Formal introduction: records the plan and the state before the change in the ledger, then places the dedicated users, binary,\n\
-      configuration, certificate and units, masks and stops Apache and switches to Nagiwrap's HTTPS. The preconditions are checked again under the lock\n\
-      and right before Apache is stopped. Completion is recorded only after the path is verified.\n\
+      configuration, certificate and units. dedicated masks and stops Apache and switches to Nagiwrap's HTTPS.\n\
+      coexist leaves Apache running (no stop/mask), replaces only the stock nagios.conf with a ledger-recorded placeholder,\n\
+      gracefully reloads Apache after httpd -t, and publishes Nagiwrap on the explicit port without touching other apps or PHP.\n\
+      The preconditions are checked again under the lock and right before Apache is changed. Completion is recorded only after the path is verified.\n\
   nagiwrap rollback [--json] [--lang ja|en] (root)\n\
       Stops Nagiwrap and restores Apache's publication path from before the introduction. The managed assets and the ledger are kept (apply again possible).\n\
       Starts only an Apache that ran before; completion is recorded only when httpd -t, the listeners and the unauthenticated answers are as before.\n\
@@ -191,6 +198,9 @@ struct Opts {
     ca_file: Option<String>,
     files: Vec<String>,
     help: bool,
+    mode: Option<String>,
+    https_port: Option<u16>,
+    http_redirect_port: Option<u16>,
 }
 
 fn parse_opts(args: &[String], allow_files: bool) -> Result<Opts, String> {
@@ -204,6 +214,9 @@ fn parse_opts(args: &[String], allow_files: bool) -> Result<Opts, String> {
         ca_file: None,
         files: Vec::new(),
         help: false,
+        mode: None,
+        https_port: None,
+        http_redirect_port: None,
     };
     let mut it = args.iter();
     let mut only_files = false;
@@ -228,6 +241,29 @@ fn parse_opts(args: &[String], allow_files: bool) -> Result<Opts, String> {
                 })
             }
             "--db-dir" => o.db_dir = Some(value("--db-dir")?),
+            "--mode" => o.mode = Some(value("--mode")?),
+            "--https-port" => {
+                let v = value("--https-port")?;
+                o.https_port = Some(
+                    v.parse::<u16>()
+                        .ok()
+                        .filter(|p| {
+                            *p != 0 && !v.starts_with('0') && v.bytes().all(|b| b.is_ascii_digit())
+                        })
+                        .ok_or("--https-port must be a valid port number")?,
+                );
+            }
+            "--http-redirect-port" => {
+                let v = value("--http-redirect-port")?;
+                o.http_redirect_port = Some(
+                    v.parse::<u16>()
+                        .ok()
+                        .filter(|p| {
+                            *p != 0 && !v.starts_with('0') && v.bytes().all(|b| b.is_ascii_digit())
+                        })
+                        .ok_or("--http-redirect-port must be a valid port number")?,
+                );
+            }
             "--export" if !allow_files => o.export = Some(value("--export")?),
             "--url" => o.url = Some(value("--url")?),
             "--ca-file" => o.ca_file = Some(value("--ca-file")?),
@@ -324,7 +360,7 @@ pub fn run(
                 let _ = write!(out, "{}", help(l));
                 return EXIT_OK;
             }
-            if o.url.is_some() || o.ca_file.is_some() {
+            if o.url.is_some() || o.ca_file.is_some() || no_mode_flags(&o, "scan", err) {
                 return usage(err, "--url and --ca-file are db update options");
             }
             let l = o.lang.unwrap_or(env_l);
@@ -396,9 +432,33 @@ pub fn run(
                     }
                 };
             }
-            let f = facts::collect(host);
+            let mut f = facts::collect(host);
             let names = facts::Names::load(host);
             let view = ledger_view(host, &f);
+            // Root-readable ledger: recognize the exact recorded placeholder
+            // as Nagiwrap's own managed disablement, and re-check the rest
+            // of Apache's configuration (another route, package update).
+            if let Some(l) = &view.ledger {
+                if l.mode == deploy::Mode::Coexist {
+                    if let Some(c) = &l.coexist {
+                        let obs = install::observe(host, deploy::NAGIOS_APACHE_CONF);
+                        let current = install::snap_matches(&c.placeholder, &obs);
+                        if current == Some(true) {
+                            let ph_sha = c.placeholder.sha256.as_deref().unwrap_or("");
+                            let orig_sha = c.original.sha256.as_deref().unwrap_or("");
+                            f.apache.coexist = apachecfg::inspect_applied(
+                                host,
+                                apachecfg::AppliedExpectation {
+                                    placeholder_sha256: ph_sha,
+                                    placeholder_mode: c.placeholder.mode.unwrap_or(0o644) & 0o7777,
+                                    original_sha256: orig_sha,
+                                    original_mode: c.original.mode.unwrap_or(0o644) & 0o7777,
+                                },
+                            );
+                        }
+                    }
+                }
+            }
             let db = load_vulnerability_data(host, o.db_dir.as_deref(), anchors, f.collected_at);
             let a = vuln::judge(&f.vuln_input(), &db);
             let v = report::scan(&f, &names, &db, &a, o.show_previous, Some(&view));
@@ -416,7 +476,7 @@ pub fn run(
             if o.files.is_empty() {
                 return usage(err, "assess needs at least one FILE");
             }
-            if o.url.is_some() || o.ca_file.is_some() {
+            if o.url.is_some() || o.ca_file.is_some() || no_mode_flags(&o, "assess", err) {
                 return usage(err, "--url and --ca-file are db update options");
             }
             if o.files.len() > 1000 {
@@ -550,7 +610,7 @@ fn db_cmd(
         let _ = write!(out, "{}", help(l));
         return EXIT_OK;
     }
-    if o.export.is_some() || o.show_previous {
+    if o.export.is_some() || o.show_previous || no_mode_flags(&o, "db", err) {
         return usage(err, "--export and --show-previous are not db options");
     }
     if sub != "update" && (o.url.is_some() || o.ca_file.is_some()) {
@@ -724,6 +784,10 @@ pub enum CurrentKind {
     /// Applied, but a way to start Apache remains (a mask missing or not
     /// Nagiwrap's, an Apache unit running, an instance of its template).
     ApachePath,
+    /// Applied coexistence: only the Nagiwrap placeholder was expected, but
+    /// the original arrangement was restored or Apache's Nagios route is
+    /// otherwise no longer confirmed disabled. Apache is NOT stopped.
+    LegacyRouteExposed,
     /// Applied (or a transaction recorded), but the protection cannot be
     /// confirmed.
     Unknown,
@@ -742,6 +806,7 @@ impl CurrentKind {
             CurrentKind::ConnectionLost => "protected_connection_lost",
             CurrentKind::ProtectedUnconfirmed => "protected_usage_unconfirmed",
             CurrentKind::ApachePath => "apache_start_path_remains",
+            CurrentKind::LegacyRouteExposed => "apache_legacy_route_exposed",
             CurrentKind::Unknown => "unknown",
             CurrentKind::Unprotected => "protection_removed",
             CurrentKind::NotInstalled => "not_installed",
@@ -767,6 +832,10 @@ impl CurrentKind {
             CurrentKind::ApachePath => (
                 "保護異常・Apache起動経路が残存",
                 "protection fault: a way to start Apache remains",
+            ),
+            CurrentKind::LegacyRouteExposed => (
+                "保護異常・旧Nagios Apache公開経路が露出",
+                "protection fault: the old Apache Nagios route is exposed",
             ),
             CurrentKind::Unknown => ("保護状態を確認不能", "protection cannot be confirmed"),
             CurrentKind::Unprotected => ("保護解除済み", "protection removed"),
@@ -870,6 +939,413 @@ pub fn ledger_view(host: &dyn Host, _f: &facts::Facts) -> LedgerView {
     }
 }
 
+/// Phase 1 coexistence current state. Read-only: the recorded placeholder
+/// and backup, Apache unit state, Nagiwrap units/auth/CGI facets and the
+/// helper connections. It never stops or reloads Apache.
+fn current_state_coexist(
+    host: &dyn Host,
+    l: &ledger::Ledger,
+    state: ledger::InstallState,
+) -> Current {
+    let m = |ja: &str, en: &str| (ja.to_string(), en.to_string());
+    let mut reasons: Vec<(String, String)> = Vec::new();
+    let unknown = |ja: &str, en: &str| (ja.to_string(), en.to_string());
+    let rec = match &l.coexist {
+        Some(c) => c,
+        None => {
+            return Current {
+                kind: CurrentKind::Unknown,
+                reasons: vec![unknown(
+                    "共存記録がありません",
+                    "the coexistence record is missing",
+                )],
+                next: m(
+                    "nagiwrap status の理由を確認してください",
+                    "see the reasons in nagiwrap status",
+                ),
+                facets: vec![("mode", "coexist")],
+            }
+        }
+    };
+    let mut legacy = match install::observe(host, deploy::NAGIOS_APACHE_CONF) {
+        ledger::Observed::Present(s)
+            if matches!(
+                install::snap_matches(&rec.placeholder, &ledger::Observed::Present(s.clone())),
+                Some(true)
+            ) =>
+        {
+            "disabled"
+        }
+        ledger::Observed::Present(s)
+            if matches!(
+                install::snap_matches(&rec.original, &ledger::Observed::Present(s.clone())),
+                Some(true)
+            ) =>
+        {
+            "exposed"
+        }
+        ledger::Observed::Unknown => "unconfirmed",
+        _ => "exposed",
+    };
+    let legacy_initial = legacy;
+    // The backup of the original stock configuration must still be the
+    // recorded one; without it rollback cannot restore.
+    let backup_bad = !matches!(
+        install::observe(host, deploy::APACHE_CONF_BACKUP),
+        ledger::Observed::Present(s)
+            if matches!(
+                install::snap_matches(&rec.backup, &ledger::Observed::Present(s.clone())),
+                Some(true)
+            )
+    );
+    if backup_bad {
+        reasons.push(unknown(
+            "Apache の元設定バックアップが記録と一致しません（rollback で復元できません。変更はしません）",
+            "the backup of the original Apache Nagios configuration is not as recorded (rollback cannot restore it; nothing is changed)",
+        ));
+    }
+    if legacy == "disabled" {
+        // The exact recorded placeholder is on disk: keep checking the rest
+        // of Apache's configuration (another Nagios route, unsupported
+        // directives, extra Listen ports), the signed package state and a
+        // possible `.rpmnew` left by a package update.
+        let ph_sha = rec.placeholder.sha256.as_deref().unwrap_or("");
+        let orig_sha = rec.original.sha256.as_deref().unwrap_or("");
+        let cf = crate::apachecfg::inspect_applied(
+            host,
+            crate::apachecfg::AppliedExpectation {
+                placeholder_sha256: ph_sha,
+                placeholder_mode: rec.placeholder.mode.unwrap_or(0o644) & 0o7777,
+                original_sha256: orig_sha,
+                original_mode: rec.original.mode.unwrap_or(0o644) & 0o7777,
+            },
+        );
+        match cf.status {
+            crate::apachecfg::CoexistStatus::Ready => {}
+            crate::apachecfg::CoexistStatus::Unsupported => {
+                let route = cf.reasons.iter().any(|r| {
+                    r.contains("nagios_route")
+                        || r.contains("nagios_conf_placeholder_missing")
+                        || r.contains("htaccess_present")
+                        || r.contains("documentroot_overlaps_nagios")
+                });
+                legacy = if route { "exposed" } else { "unconfirmed" };
+                reasons.push(unknown(
+                    &format!(
+                        "Apache 共存構成の再確認に失敗しました: {}",
+                        cf.reasons.join("; ")
+                    ),
+                    "the Apache coexistence configuration no longer passes its checks",
+                ));
+            }
+            crate::apachecfg::CoexistStatus::Unknown => {
+                legacy = "unconfirmed";
+                reasons.push(unknown(
+                    &format!(
+                        "Apache 共存構成の状態を確認できません: {}",
+                        cf.reasons.join("; ")
+                    ),
+                    "the Apache coexistence configuration cannot be confirmed",
+                ));
+            }
+        }
+        for n in &cf.notices {
+            let (ja, en): (String, String) = match n.as_str() {
+                "nagios_conf_rpmnew_present" => (
+                    "Apache の nagios.conf.rpmnew があります（RPM 更新による新しい標準設定。Nagiwrap は変更しません。rollback では検証できる新しい標準設定のみ使います）".into(),
+                    "a newer stock /etc/httpd/conf.d/nagios.conf.rpmnew exists (left untouched; rollback uses it only after verifying the signed package)".into(),
+                ),
+                "nagios_package_updated_newer_stock" => (
+                    "nagios パッケージの署名済み nagios.conf が導入時と異なります（プレースホルダは維持されています）".into(),
+                    "the signed nagios package now describes a newer stock nagios.conf than recorded (the placeholder is still in place)".into(),
+                ),
+                "nagios_conf_rpmnew_unconfirmed" => (
+                    "Apache の nagios.conf.rpmnew の状態を確認できません".into(),
+                    "the state of /etc/httpd/conf.d/nagios.conf.rpmnew cannot be confirmed".into(),
+                ),
+                _ => (format!("共存モードの注意: {n}"), "coexistence notice".into()),
+            };
+            reasons.push((ja, en));
+        }
+    }
+    // A fresh/transition apply that was interrupted or failed before both
+    // the reload and the old-route denial were verified cannot claim that
+    // Apache stopped serving the old route (the running master may still
+    // hold the pre-reload configuration in memory).
+    if l.phase != ledger::Phase::Applied
+        && legacy == "disabled"
+        && l.op == ledger::Op::Apply
+        && !ledger::is_refresh(l)
+    {
+        let done = |id: &str| {
+            l.steps
+                .iter()
+                .any(|s| s.id == id && s.state == ledger::StepState::Done)
+        };
+        if !(done("apache-reload") && done("apache-legacy-disabled")) {
+            legacy = "exposed";
+            reasons.push(unknown(
+                "Apache の旧 Nagios 経路が無効になったことを確認する前に処理が中断または失敗しました（Apache は停止しません。明示的な rollback で回復してください）",
+                "the operation was interrupted or failed before the old Apache Nagios route was confirmed disabled (Apache is not stopped; recover with an explicit rollback)",
+            ));
+        }
+    }
+    let (mut apache_state, mut web_listens, mut stopped) = ("unconfirmed", None, Vec::new());
+    match install::units(host) {
+        Some(us) => {
+            apache_state = us
+                .iter()
+                .find(|u| u.id == "httpd.service")
+                .map(|u| {
+                    if u.active_state == "active" {
+                        "running"
+                    } else if u.active_state == "inactive" || u.active_state == "failed" {
+                        "stopped"
+                    } else {
+                        "unconfirmed"
+                    }
+                })
+                .unwrap_or("unconfirmed");
+            web_listens = us
+                .iter()
+                .find(|u| u.id == "nagiwrap-web.socket")
+                .map(|u| u.active_state == "active");
+            for n in [
+                "nagiwrap-auth.service",
+                "nagiwrap-web.socket",
+                "nagiwrap-view.socket",
+                "nagiwrap-cmd.socket",
+            ] {
+                if let Some(u) = us.iter().find(|u| u.id == n) {
+                    if u.active_state == "inactive" || u.active_state == "failed" {
+                        stopped.push(n);
+                    }
+                }
+            }
+        }
+        None => reasons.push(unknown(
+            "systemd unit の状態を確認できません",
+            "the systemd unit states cannot be confirmed",
+        )),
+    }
+    if legacy_initial == "exposed" {
+        reasons.push(unknown(
+            "Apache の Nagios 設定が Nagiwrap のプレースホルダではなく、旧公開経路が露出している可能性があります（Apache は自動停止しません）",
+            "the Apache Nagios configuration is not Nagiwrap's placeholder and the old route may be exposed (Nagiwrap does not stop Apache automatically)",
+        ));
+    } else if legacy_initial == "unconfirmed" {
+        reasons.push(unknown(
+            "Apache の Nagios 設定の状態を確認できません",
+            "the state of the Apache Nagios configuration cannot be confirmed",
+        ));
+    }
+    if apache_state != "running" {
+        reasons.push((
+            format!(
+                "Apache (httpd.service) は {apache_state} です（Nagiwrap は停止・起動しません）"
+            ),
+            format!(
+                "Apache (httpd.service) is {apache_state} (Nagiwrap does not stop or start it)"
+            ),
+        ));
+    }
+    let apache_blocked_dedicated = false;
+    let _ = apache_blocked_dedicated;
+    let spec = Some(rec.spec);
+    if let Some(spec) = spec {
+        reasons.push((
+            format!(
+                "Nagiwrap 待受ポート: HTTPS {}{}",
+                spec.https_port,
+                spec.http_port
+                    .map(|p| format!(" / HTTP リダイレクト {p}"))
+                    .unwrap_or_default()
+            ),
+            format!(
+                "configured Nagiwrap ports: HTTPS {}{}",
+                spec.https_port,
+                spec.http_port
+                    .map(|p| format!(" / HTTP redirect {p}"))
+                    .unwrap_or_default()
+            ),
+        ));
+    }
+    let mut auth_bad = false;
+    let mut cgi_bad = false;
+    if crate::el7::conf_dir_to_harden(host).is_some() {
+        auth_bad = true;
+        reasons.push(unknown(
+            "/etc/nagios is group-writable; sign-in and command authorization fail closed until `nagiwrap apply`",
+            "/etc/nagios is group-writable; sign-in and command authorization fail closed until `nagiwrap apply`",
+        ));
+    }
+    if !crate::el7::cgi_cfg_issue(host).is_ok() {
+        let (ja, _) = crate::el7::cgi_cfg_issue_words(crate::el7::cgi_cfg_issue(host));
+        cgi_bad = true;
+        auth_bad = true;
+        reasons.push((
+            format!("/etc/nagios/cgi.cfg が信頼できない状態です: {ja}"),
+            "/etc/nagios/cgi.cfg is not trusted".into(),
+        ));
+    }
+    let el7_store = l
+        .managed
+        .iter()
+        .any(|a| a.target == deploy::EL7_STORE && a.state == ledger::AssetState::Managed);
+    if el7_store {
+        match crate::el7::store_currency(host) {
+            Ok(crate::el7::Currency::Current) => {}
+            _ => {
+                cgi_bad = true;
+                reasons.push(unknown(
+                    "検証済み CGI 写しが現在の nagios パッケージと一致しません（`nagiwrap apply` で更新）",
+                    "the verified CGI copies do not match the installed nagios package (run `nagiwrap apply`)",
+                ));
+            }
+        }
+    } else if let Some((ja, _)) = crate::el7::rpm_cgi_words(&crate::el7::rpm_cgi_writable(host)) {
+        cgi_bad = true;
+        reasons.push((
+            ja,
+            "RPM CGI permissions are not trusted; run `nagiwrap apply`".into(),
+        ));
+    }
+    let usage = install::usage(host);
+    if usage.cgi == install::Usable::No || usage.commands == install::Usable::No {
+        reasons.push(unknown(
+            "web は動作していますが CGI view または cmd helper との接続がありません",
+            "the web runs but holds no connection to the CGI view or command helper",
+        ));
+    }
+    for n in &stopped {
+        reasons.push((format!("{n} が停止しています"), format!("{n} is stopped")));
+    }
+    if !matches!(
+        state,
+        ledger::InstallState::Applied | ledger::InstallState::DriftDetected
+    ) {
+        reasons.push((
+            format!("台帳の状態は {} です", state.code()),
+            format!("the ledger state is {}", state.code()),
+        ));
+    }
+    let (kind, next) = if legacy == "exposed" {
+        (
+            CurrentKind::LegacyRouteExposed,
+            m(
+                "root で nagiwrap status を確認し、必要なら rollback または apply（同一モード・同一ポート）を実行してください。Apache は自動停止しません",
+                "check `nagiwrap status` as root; if needed run rollback or apply (same mode and ports). Nagiwrap does not stop Apache automatically",
+            ),
+        )
+    } else if legacy == "unconfirmed" || matches!(state, ledger::InstallState::Unknown) {
+        (
+            CurrentKind::Unknown,
+            m(
+                "root で nagiwrap status を確認してください",
+                "run `nagiwrap status` as root",
+            ),
+        )
+    } else if cgi_bad {
+        (
+            CurrentKind::CgiUpdate,
+            m(
+                "root で nagiwrap apply を実行してください（Apache は停止しません）",
+                "run `nagiwrap apply` as root (Apache is not stopped)",
+            ),
+        )
+    } else if auth_bad {
+        (
+            CurrentKind::AuthUnavailable,
+            m(
+                "root で nagiwrap apply を実行してください（Apache は停止しません）",
+                "run `nagiwrap apply` as root (Apache is not stopped)",
+            ),
+        )
+    } else if usage.cgi == install::Usable::No || usage.commands == install::Usable::No {
+        (
+            CurrentKind::ConnectionLost,
+            m(
+                "root で nagiwrap apply を実行してください（Nagiwrap の unit を起動し直します。Apache は停止しません）",
+                "run `nagiwrap apply` as root (restarts Nagiwrap units; Apache is not stopped)",
+            ),
+        )
+    } else if stopped.contains(&"nagiwrap-auth.service") {
+        (
+            CurrentKind::AuthUnavailable,
+            m(
+                "root で systemctl start nagiwrap-auth.service を実行してください",
+                "run `systemctl start nagiwrap-auth.service` as root",
+            ),
+        )
+    } else if backup_bad
+        || !stopped.is_empty()
+        || usage.cgi == install::Usable::Unconfirmed
+        || usage.commands == install::Usable::Unconfirmed
+    {
+        (
+            CurrentKind::ProtectedUnconfirmed,
+            m(
+                "root で nagiwrap status を確認してください",
+                "check `nagiwrap status` as root",
+            ),
+        )
+    } else {
+        (CurrentKind::Protected, m("操作は不要です", "nothing to do"))
+    };
+    let usable = |b: bool| if b { "available" } else { "unavailable" };
+    let audience = if web_listens == Some(true) {
+        "listening"
+    } else if web_listens == Some(false) {
+        "stopped"
+    } else {
+        "unconfirmed"
+    };
+    let next = if matches!(
+        state,
+        ledger::InstallState::Failed | ledger::InstallState::Interrupted
+    ) && !ledger::is_refresh(l)
+    {
+        m(
+            "root で nagiwrap status を確認し、明示的な rollback で元の状態へ戻してください（新しい apply は開始できません）",
+            "check `nagiwrap status` as root and recover with an explicit rollback (a new apply cannot start in this state)",
+        )
+    } else {
+        next
+    };
+    Current {
+        kind,
+        reasons,
+        next,
+        facets: vec![
+            ("mode", "coexist"),
+            ("apache", "coexist"),
+            ("legacy_nagios", legacy),
+            ("server_apache", apache_state),
+            ("publication", audience),
+            (
+                "sign_in",
+                usable(!auth_bad && !stopped.contains(&"nagiwrap-auth.service")),
+            ),
+            (
+                "cgi",
+                if cgi_bad {
+                    "unavailable"
+                } else {
+                    usage.cgi.code()
+                },
+            ),
+            (
+                "commands",
+                if auth_bad {
+                    "unavailable"
+                } else {
+                    usage.commands.code()
+                },
+            ),
+        ],
+    }
+}
+
 /// Phase 4-3-R1 (P43-A04 / A06): the protection judged now. Read-only:
 /// unit states (`systemctl show`), the mask links and their evidence, the
 /// instances of Apache's template, the configuration directory's mode and,
@@ -919,6 +1395,9 @@ pub fn current_state(
             ),
         );
     };
+    if l.mode == deploy::Mode::Coexist {
+        return current_state_coexist(host, l, state);
+    }
     let mut apache: Vec<(String, String)> = Vec::new();
     let mut unknown: Vec<(String, String)> = Vec::new();
     let mut cgi: Vec<(String, String)> = Vec::new();
@@ -1424,7 +1903,12 @@ fn formal_units_present(f: &facts::Facts) -> bool {
 /// write of `/etc/nagios` (`el7::AsIfHardened`), and says so in the plan.
 /// `as_if_hardened` false (the recheck right before Apache is touched, and
 /// every other host): the host as it is.
-fn judged(host: &dyn Host, as_if_hardened: bool) -> (facts::Facts, plan::Plan) {
+fn judged(
+    host: &dyn Host,
+    as_if_hardened: bool,
+    mode: deploy::Mode,
+    spec: Option<deploy::CoexistSpec>,
+) -> (facts::Facts, plan::Plan) {
     let w = el7::AsIfHardened { inner: host };
     // Phase 4-3-R1 (P43-A03, Owner decision): on every supported OS
     // Phase 4-6: also the group write of cgi.cfg (`el7::conf_file_to_harden`)
@@ -1435,10 +1919,18 @@ fn judged(host: &dyn Host, as_if_hardened: bool) -> (facts::Facts, plan::Plan) {
         as_if_hardened && (el7::conf_dir_to_harden(host).is_some() || cgi_file_to_harden.is_some());
     let h: &dyn Host = if harden { &w } else { host };
     let f = facts::collect(h);
+    let coexist_reload = if mode == deploy::Mode::Coexist {
+        apachecfg::reload_ready(host)
+    } else {
+        Ok(())
+    };
     let inp = plan::PlanInputs {
         view: ledger_view(host, &f),
         formal_units_present: formal_units_present(&f),
         tls_generation: tls_generation(f.collected_at),
+        mode,
+        coexist: spec,
+        coexist_reload,
     };
     let mut p = plan::judge(&f, &inp);
     // Phase 4-3-R1: EL8 to EL10 run the RPM CGIs in place; a group- or
@@ -1535,6 +2027,138 @@ fn judged(host: &dyn Host, as_if_hardened: bool) -> (facts::Facts, plan::Plan) {
     (f, p)
 }
 
+/// Resolve the explicit mode/ports from CLI options, reusing a recorded
+/// coexist cycle only when the caller did not select a different mode.
+fn selected_mode(
+    host: &dyn Host,
+    mode_arg: Option<&str>,
+    https_port: Option<u16>,
+    http_port: Option<u16>,
+) -> Result<(deploy::Mode, Option<deploy::CoexistSpec>), String> {
+    if mode_arg.is_none() && (https_port.is_some() || http_port.is_some()) {
+        return Err("--https-port / --http-redirect-port need --mode coexist".into());
+    }
+    let requested = match mode_arg {
+        None => None,
+        Some("dedicated") => {
+            if https_port.is_some() || http_port.is_some() {
+                return Err("dedicated mode does not accept coexist ports".into());
+            }
+            Some((deploy::Mode::Dedicated, None))
+        }
+        Some("coexist") => {
+            if let Some(p) = https_port {
+                Some((
+                    deploy::Mode::Coexist,
+                    Some(deploy::CoexistSpec {
+                        https_port: p,
+                        http_port,
+                    }),
+                ))
+            } else {
+                Some((deploy::Mode::Coexist, None))
+            }
+        }
+        Some(other) => return Err(format!("unknown --mode: {}", parse::sanitize(other))),
+    };
+    let (ledger, _, _) = load_ledger_ro(host);
+    let stored = ledger
+        .as_ref()
+        .filter(|l| l.phase != ledger::Phase::Removed);
+    match requested {
+        Some((deploy::Mode::Coexist, Some(spec))) => {
+            if let Some(l) = stored {
+                match l.mode {
+                    deploy::Mode::Dedicated if l.phase == ledger::Phase::Applied => {
+                        return Err(
+                            "changing from dedicated to coexistence is not supported while applied; run `nagiwrap rollback` first, then apply with --mode coexist"
+                                .into(),
+                        )
+                    }
+                    deploy::Mode::Coexist => {
+                        if l.phase == ledger::Phase::Applied
+                            && l.coexist.as_ref().map(|c| c.spec) != Some(spec)
+                        {
+                            return Err(
+                                "coexist ports cannot be changed while applied; run rollback, then apply with the new ports"
+                                    .into(),
+                            );
+                        }
+                    }
+                    deploy::Mode::Dedicated if l.phase == ledger::Phase::RolledBack
+                        && l.op == ledger::Op::Apply => {}
+                    _ => {}
+                }
+            }
+            Ok((deploy::Mode::Coexist, Some(spec)))
+        }
+        Some((deploy::Mode::Coexist, None)) => {
+            match stored.filter(|l| l.mode == deploy::Mode::Coexist) {
+                Some(l) => {
+                    let Some(mut spec) = l.coexist.as_ref().map(|c| c.spec) else {
+                        return Err("coexistence mode needs --https-port PORT".into());
+                    };
+                    if let Some(hp) = http_port {
+                        if l.phase == ledger::Phase::Applied && spec.http_port != Some(hp) {
+                            return Err(
+                                "coexist ports cannot be changed while applied; run rollback, then apply with the new ports"
+                                    .into(),
+                            );
+                        }
+                        spec.http_port = Some(hp);
+                    }
+                    Ok((deploy::Mode::Coexist, Some(spec)))
+                }
+                None => {
+                    if stored.is_some_and(|l| {
+                        l.mode == deploy::Mode::Dedicated && l.phase == ledger::Phase::Applied
+                    }) {
+                        Err(
+                            "changing from dedicated to coexistence is not supported while applied; run `nagiwrap rollback` first, then apply with --mode coexist"
+                                .into(),
+                        )
+                    } else {
+                        Err("coexistence mode needs --https-port PORT".into())
+                    }
+                }
+            }
+        }
+        Some((deploy::Mode::Dedicated, _)) => {
+            if let Some(l) = stored.filter(|l| l.mode == deploy::Mode::Coexist) {
+                return Err(match l.phase {
+                    ledger::Phase::Applied => {
+                        "this host is installed in coexistence mode; changing to dedicated mode requires rollback and uninstall first"
+                    }
+                    _ => {
+                        "changing from coexistence to dedicated mode is not supported in place; run `nagiwrap uninstall` first"
+                    }
+                }
+                .into());
+            }
+            Ok((deploy::Mode::Dedicated, None))
+        }
+        None => match stored {
+            Some(l) if l.mode == deploy::Mode::Coexist => {
+                let spec = l.coexist.as_ref().map(|c| c.spec);
+                Ok((deploy::Mode::Coexist, spec))
+            }
+            _ => Ok((deploy::Mode::Dedicated, None)),
+        },
+    }
+}
+
+fn no_mode_flags(o: &Opts, who: &str, err: &mut dyn Write) -> bool {
+    if o.mode.is_some() || o.https_port.is_some() || o.http_redirect_port.is_some() {
+        let _ = writeln!(
+            err,
+            "nagiwrap: {who} does not accept --mode or coexist port options"
+        );
+        true
+    } else {
+        false
+    }
+}
+
 /// Whether in-tree self-signed generation (rcgen, the same code
 /// `nagiwrap tls reload` uses) works. Probed by generating material in
 /// memory — no openssl requirement, no files, no network (P41-NB02).
@@ -1570,10 +2194,18 @@ fn plan_cmd(
         || o.ca_file.is_some()
         || o.db_dir.is_some()
     {
-        let _ = writeln!(err, "nagiwrap: plan accepts only --json and --lang");
+        let _ = writeln!(err, "nagiwrap: plan accepts only --json, --lang, --mode, --https-port and --http-redirect-port");
         return EXIT_USAGE;
     }
-    let (_f, p) = judged(host, true);
+    let (mode, spec) =
+        match selected_mode(host, o.mode.as_deref(), o.https_port, o.http_redirect_port) {
+            Ok(v) => v,
+            Err(e) => {
+                let _ = writeln!(err, "nagiwrap: {}", parse::sanitize(&e));
+                return EXIT_USAGE;
+            }
+        };
+    let (_f, p) = judged(host, true, mode, spec);
     let text = if o.json {
         match serde_json::to_string_pretty(&plan::to_json(&p, l)) {
             Ok(s) => format!("{}\n", s),
@@ -1623,6 +2255,7 @@ fn status_cmd(
         || o.url.is_some()
         || o.ca_file.is_some()
         || o.db_dir.is_some()
+        || no_mode_flags(&o, "status", err)
     {
         let _ = writeln!(err, "nagiwrap: status accepts only --json and --lang");
         return EXIT_USAGE;
@@ -1743,7 +2376,7 @@ pub fn formal_cmd(
     {
         let _ = writeln!(
             err,
-            "nagiwrap: {} accepts only --json and --lang",
+            "nagiwrap: {} accepts only --json, --lang and (apply/plan) coexistence options",
             op.as_str()
         );
         return EXIT_USAGE;
@@ -1756,7 +2389,8 @@ pub fn formal_cmd(
             notices: Vec::new(),
             created_ledger_dir: false,
         };
-        let _ = out.write_all(render_formal(&r, o.json, l).as_bytes());
+        let _ =
+            out.write_all(render_formal(&r, o.json, l, deploy::Mode::Dedicated, None).as_bytes());
         EXIT_OP_REFUSED
     };
     if !host.is_real_system() || !rustix::process::geteuid().is_root() {
@@ -1769,11 +2403,26 @@ pub fn formal_cmd(
     // P42-B02: the diagnosis of apply. Made once before the lock (only
     // to decide whether to take it), then again under the lock (the final
     // diagnosis the plan is built on) and once more right before Apache is
-    // masked and stopped. The lock excludes other Nagiwrap operations
-    // only; anything else can still change the host between these checks.
+    // touched. The lock excludes other Nagiwrap operations only; anything
+    // else can still change the host between these checks.
+    let (req_mode, req_spec) = if op == ledger::Op::Apply {
+        match selected_mode(host, o.mode.as_deref(), o.https_port, o.http_redirect_port) {
+            Ok(v) => v,
+            Err(e) => return refuse(out, &e, &e),
+        }
+    } else {
+        if o.mode.is_some() || o.https_port.is_some() || o.http_redirect_port.is_some() {
+            return refuse(
+                out,
+                "rollback / uninstall は台帳のモードで動作し、--mode / ポート指定は受け付けません。何も変更していません。",
+                "rollback / uninstall use the recorded mode and do not accept --mode or port options. Nothing was changed.",
+            );
+        }
+        (deploy::Mode::Dedicated, None)
+    };
     let diagnose = |as_if_hardened: bool| {
-        let (f, p) = judged(host, as_if_hardened);
-        install::apply_inputs(&f, &p, host_names(host, sys))
+        let (f, p) = judged(host, as_if_hardened, req_mode, req_spec);
+        install::apply_inputs(&f, &p, host_names(host, sys), req_mode, req_spec)
     };
     let inputs = if op == ledger::Op::Apply {
         Some(diagnose(true))
@@ -1817,7 +2466,8 @@ pub fn formal_cmd(
                 notices: inputs.map(|i| i.notices).unwrap_or_default(),
                 created_ledger_dir: false,
             };
-            let _ = out.write_all(render_formal(&r, o.json, l).as_bytes());
+            let _ = out
+                .write_all(render_formal(&r, o.json, l, deploy::Mode::Dedicated, None).as_bytes());
             return match r.outcome {
                 install::Outcome::NoOp(_) => EXIT_OK,
                 _ => EXIT_OP_REFUSED,
@@ -1854,7 +2504,7 @@ pub fn formal_cmd(
     if dir_was_absent && matches!(r.outcome, install::Outcome::Refused(_)) {
         r.created_ledger_dir = true;
     }
-    let text = render_formal(&r, o.json, l);
+    let text = render_formal(&r, o.json, l, req_mode, req_spec);
     if out
         .write_all(text.as_bytes())
         .and_then(|_| out.flush())
@@ -1873,7 +2523,13 @@ pub fn formal_cmd(
 /// Text (Japanese first, English when asked) or JSON for one formal
 /// operation. The detail strings are the engine's fixed words, paths of
 /// the formal layout and exit codes: no secret is ever part of them.
-fn render_formal(r: &install::Report, json: bool, l: Lang) -> String {
+fn render_formal(
+    r: &install::Report,
+    json: bool,
+    l: Lang,
+    mode: deploy::Mode,
+    spec: Option<deploy::CoexistSpec>,
+) -> String {
     use install::Outcome as O;
     let (outcome, state, kind, detail, recorded) = match &r.outcome {
         O::Done(s) => ("done", Some(s.code()), None, None, true),
@@ -1895,7 +2551,7 @@ fn render_formal(r: &install::Report, json: bool, l: Lang) -> String {
         O::Refused(v) => v.iter().collect(),
         _ => Vec::new(),
     };
-    let after: Vec<(&str, &str)> = after_notes(r);
+    let after: Vec<(String, String)> = after_notes(r, mode, spec);
     if json {
         let v = serde_json::json!({
             "schema": "nagiwrap.operation.v1",
@@ -1982,35 +2638,63 @@ fn render_formal(r: &install::Report, json: bool, l: Lang) -> String {
     t
 }
 
-fn after_notes(r: &install::Report) -> Vec<(&'static str, &'static str)> {
+fn after_notes(
+    r: &install::Report,
+    mode: deploy::Mode,
+    spec: Option<deploy::CoexistSpec>,
+) -> Vec<(String, String)> {
     use install::Outcome as O;
     use ledger::Op;
+    let p = |a: &str, b: &str| (a.to_string(), b.to_string());
     match (&r.outcome, r.op) {
-        (O::Done(_), Op::Apply) => vec![(
+        (O::Done(_), Op::Apply) if mode == deploy::Mode::Coexist => {
+            let ports = match spec {
+                Some(s) => match s.http_port {
+                    Some(h) => format!("HTTPS {} / HTTP {}", s.https_port, h),
+                    None => format!("HTTPS {}", s.https_port),
+                },
+                None => "the selected port".to_string(),
+            };
+            vec![
+                p(
+                    &format!("Apache は停止・mask せず稼働を続けています（標準 nagios.conf のみプレースホルダへ置換し、旧 Nagios の Apache 公開経路は無効化済み）。Nagiwrap の待受: {ports}。"),
+                    &format!("Apache keeps running (never stopped or masked): only the stock nagios.conf was replaced by the placeholder and the old Nagios Apache publication route is disabled. Nagiwrap listens on: {ports}."),
+                ),
+                p(
+                    "他アプリと PHP / PHP-FPM は変更していません。",
+                    "Other applications and PHP/PHP-FPM were not changed.",
+                ),
+                p(
+                    "サーバー全体の Apache / PHP の脆弱性は、他アプリのため稼働を続ける限り「未対策」のまま表示されます。",
+                    "Whole-server Apache/PHP vulnerabilities stay displayed as not mitigated while Apache/PHP keep serving other applications.",
+                ),
+            ]
+        }
+        (O::Done(_), Op::Apply) => vec![p(
             "Apache は mask され停止しています（アンインストールはしていません）。Nagios は HTTPS（443）で Nagiwrap 経由で公開されています。",
             "Apache is masked and stopped (not uninstalled). Nagios is published over HTTPS (443) through Nagiwrap.",
         )],
         (O::Done(_), Op::Rollback) => vec![
-            (
+            p(
                 "警告: 導入前の Apache の公開経路（Nagiwrap が保護していた経路）に戻りました。",
                 "warning: the Apache publication path from before the introduction (the path Nagiwrap protected) is back.",
             ),
-            (
+            p(
                 "Nagiwrap の資産と台帳は残しています。再導入は nagiwrap apply、削除は nagiwrap uninstall です。",
                 "The Nagiwrap assets and the ledger are kept. Re-introduce with nagiwrap apply; remove with nagiwrap uninstall.",
             ),
         ],
         (O::Done(_), Op::Uninstall) => vec![
-            (
+            p(
                 "Nagiwrap が作成した資産を削除し、導入前の Apache の公開経路に戻しました。",
                 "The assets Nagiwrap created are removed and the Apache publication path from before the introduction is back.",
             ),
-            (
+            p(
                 "残るもの: 変更台帳（/var/lib/nagiwrap/ledger.json、削除の記録）、診断 DB（/var/lib/nagiwrap/db）、実行した nagiwrap バイナリ。台帳は編集・削除しないでください。",
                 "What remains: the change ledger (/var/lib/nagiwrap/ledger.json, the record of the removal), the diagnostic DB (/var/lib/nagiwrap/db) and the nagiwrap binary you ran. Do not edit or delete the ledger.",
             ),
         ],
-        (O::Failed { .. }, _) => vec![(
+        (O::Failed { .. }, _) => vec![p(
             "次の手順: nagiwrap status で状態を確認してください。元に戻すには nagiwrap rollback、削除するには nagiwrap uninstall を明示的に実行します。",
             "next: check the state with nagiwrap status. To restore, run nagiwrap rollback; to remove, run nagiwrap uninstall, explicitly.",
         )],

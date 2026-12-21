@@ -1677,6 +1677,8 @@ fn begin_follows_the_start_table() {
                 steps: Vec::new(),
                 units_before: Vec::new(),
                 seed: None,
+                mode: None,
+                coexist: None,
             })
         })
         .unwrap();

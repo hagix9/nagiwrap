@@ -1981,7 +1981,7 @@
       "cargo-deny advisories"
     ],
     "component": "nagiwrap",
-    "dependency_lockfile_sha256": "4706cb9c5614ab761a301f22f2f3fca94fcc2a906c6c18ba0a1973b309452d4a",
+    "dependency_lockfile_sha256": "4e66738596953dfa703e2897d7585f70cc37680209eae594ddbeba8173c75949",
     "known_advisories": [],
     "note": "Release-time check of the locked Nagiwrap binary and runtime dependencies. It is a baseline statement, not a guarantee against future advisories.",
     "runtime_dependencies": [
@@ -2403,7 +2403,7 @@
       }
     ],
     "runtime_dependency_count": 104,
-    "version": "0.1.1"
+    "version": "0.2.0"
   },
   "sources": [
     {

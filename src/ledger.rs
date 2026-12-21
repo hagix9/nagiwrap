@@ -114,8 +114,13 @@ use std::os::fd::OwnedFd;
 pub const SCHEMA: u32 = 6;
 /// The previous schema, still read (Phase 4-2-R2): it differs only in
 /// carrying no link evidence, so its links are read as unconfirmed
-/// (never promoted to Nagiwrap's). New records are written as `SCHEMA`.
+/// (never promoted to Nagiwrap's). New dedicated records keep schema 6.
 pub const SCHEMA_PREV: u32 = 5;
+/// Phase 1 coexistence schema. A record using this schema carries the
+/// mode and the coexistence record (Apache Nagios configuration backup,
+/// placeholder and listen ports). Existing schema 5/6 records are read
+/// unchanged as dedicated records.
+pub const SCHEMA_COEXIST: u32 = 7;
 pub const FILE: &str = "ledger.json";
 const LOCK: &str = "ledger.lock";
 const MAX_LEDGER: u64 = 1024 * 1024;
@@ -664,7 +669,13 @@ pub fn update_evidence(o: &Ledger, path: &str) -> Option<(u64, u64)> {
 /// step of this refresh whose evidence is `b`'s and which replaced exactly
 /// the object `a` records. Nothing else of the entry changes.
 fn rewritten(a: &ManagedAsset, b: &ManagedAsset, n: &Ledger) -> bool {
-    is_refresh(n)
+    let refresh = is_refresh(n)
+        || (n.op == Op::Apply
+            && n.mode == crate::deploy::Mode::Coexist
+            && (a.target == crate::deploy::WEB_CONF
+                || a.target == crate::deploy::BINARY
+                || a.target == "/etc/systemd/system/nagiwrap-web.socket"));
+    refresh
         && a.asset_type.is_file_like()
         && b.asset_type == a.asset_type
         && a.target == b.target
@@ -1028,6 +1039,18 @@ impl StepRecord {
     }
 }
 
+/// Phase 1 coexistence: what one coexist cycle recorded about the stock
+/// Apache Nagios configuration and the selected listen ports. Only
+/// metadata and hashes (never file contents; the original bytes live in
+/// the Nagiwrap-managed backup file).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CoexistRecord {
+    pub spec: crate::deploy::CoexistSpec,
+    pub original: Snapshot,
+    pub placeholder: Snapshot,
+    pub backup: Snapshot,
+}
+
 /// The persisted ledger (schema 3): current transaction, baseline and
 /// managed-asset register.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -1048,6 +1071,10 @@ pub struct Ledger {
     pub units_after: Vec<UnitSnap>,
     /// Why a `failed` transaction stopped (fixed vocabulary).
     pub failure: Option<FailureKind>,
+    /// Phase 1 coexistence mode (schema 7; schema 5/6 = Dedicated).
+    pub mode: crate::deploy::Mode,
+    /// Phase 1 coexistence record (present exactly in schema 7).
+    pub coexist: Option<CoexistRecord>,
 }
 
 /// The lock-file state, probed without creating anything (P41-NB04).
@@ -1675,8 +1702,45 @@ fn valid_time(t: i64) -> bool {
 /// Returns a fixed-word reason; callers map it to `Corrupt` (stored
 /// record) or `Refused` (a record we are about to write).
 pub fn validate_ledger(l: &Ledger) -> Result<(), String> {
-    if l.schema != SCHEMA && l.schema != SCHEMA_PREV {
+    if !matches!(l.schema, SCHEMA | SCHEMA_PREV | SCHEMA_COEXIST) {
         return Err("unknown ledger schema".into());
+    }
+    match l.schema {
+        SCHEMA_COEXIST => {
+            if l.mode != crate::deploy::Mode::Coexist || l.coexist.is_none() {
+                return Err("a schema 7 record needs the coexistence mode and record".into());
+            }
+            let Some(c) = &l.coexist else {
+                return Err("coexistence record missing".into());
+            };
+            if !c.spec.valid()
+                || c.spec.https_port == 80
+                || c.spec.https_port == 443
+                || c.spec.http_port.is_some_and(|p| p == 80 || p == 443)
+            {
+                return Err("coexistence listen ports are not valid".into());
+            }
+            for s in [&c.original, &c.placeholder, &c.backup] {
+                valid_snapshot(s)?;
+                if !s.exists || s.kind.as_deref() != Some("file") {
+                    return Err("coexistence snapshot is not an existing file".into());
+                }
+            }
+            if c.original.path != crate::deploy::NAGIOS_APACHE_CONF
+                || c.placeholder.path != crate::deploy::NAGIOS_APACHE_CONF
+                || c.backup.path != crate::deploy::APACHE_CONF_BACKUP
+                || c.original.sha256 == c.placeholder.sha256
+            {
+                return Err("coexistence snapshots name invalid paths".into());
+            }
+        }
+        _ => {
+            if l.mode != crate::deploy::Mode::Dedicated || l.coexist.is_some() {
+                return Err(
+                    "a schema 5/6 record must be dedicated without coexistence data".into(),
+                );
+            }
+        }
     }
     if !valid_hex16(&l.txn_id) {
         return Err("transaction id is not valid".into());
@@ -1733,15 +1797,18 @@ pub fn validate_ledger(l: &Ledger) -> Result<(), String> {
         return Err("baseline has too many listeners".into());
     }
     for x in &b.listeners {
-        if !valid_listen_addr(&x.addr)
-            || !(x.port == 80 || x.port == 443)
-            || !valid_proc(&x.process)
-        {
+        let port_ok = x.port == 80
+            || x.port == 443
+            || (l.schema == SCHEMA_COEXIST && x.port != 0 && x.port != 80 && x.port != 443);
+        if !valid_listen_addr(&x.addr) || !port_ok || !valid_proc(&x.process) {
             return Err("a baseline listener is not valid".into());
         }
     }
     for x in &b.auth {
-        if !(x.port == 80 || x.port == 443) || !valid_auth_result(&x.result) {
+        let port_ok = x.port == 80
+            || x.port == 443
+            || (l.schema == SCHEMA_COEXIST && x.port != 0 && x.port != 80 && x.port != 443);
+        if !port_ok || !valid_auth_result(&x.result) {
             return Err("a baseline authentication probe is not valid".into());
         }
     }
@@ -1808,8 +1875,15 @@ pub fn validate_ledger(l: &Ledger) -> Result<(), String> {
             (Some(Proof::Token(_)), Some(a)) if a.asset_type == AssetType::User => {}
             (Some(Proof::Inode { .. }), Some(a))
                 if !a.asset_type.is_account() && a.asset_type != AssetType::Link => {}
+            // Phase 1 coexistence: the temporary file of the Apache
+            // configuration replacement/restoration has an inode evidence
+            // without being a registered asset.
+            (Some(Proof::Inode { .. }), None)
+                if l.schema == SCHEMA_COEXIST
+                    && (s.id.starts_with("apache-conf-") || s.id == "apache-config-test") => {}
             (Some(Proof::Link { .. }), Some(a))
-                if a.asset_type == AssetType::Link && l.schema == SCHEMA => {}
+                if a.asset_type == AssetType::Link
+                    && matches!(l.schema, SCHEMA | SCHEMA_COEXIST) => {}
             _ => return Err("a step's evidence does not fit its asset".into()),
         }
         if let Some(a) = &s.asset {
@@ -1905,6 +1979,8 @@ pub fn check_succession(old: Option<&Ledger>, new: &Ledger) -> Result<(), String
             || o.previous_txn != new.previous_txn
             || o.baseline != new.baseline
             || o.units_before != new.units_before
+            || o.mode != new.mode
+            || o.coexist != new.coexist
             || !same_steps
         {
             return Err("a transition rewrites the transaction identity".into());
@@ -1942,6 +2018,28 @@ pub fn check_succession(old: Option<&Ledger>, new: &Ledger) -> Result<(), String
     }
     if new.baseline != o.baseline {
         return Err("a new transaction must carry the baseline unchanged".into());
+    }
+    // Phase 1 coexistence: a dedicated rollback may be followed by a
+    // coexist apply; otherwise the mode and ports are fixed for the cycle.
+    if new.mode != o.mode
+        && !(o.phase == Phase::RolledBack
+            && o.mode == crate::deploy::Mode::Dedicated
+            && new.mode == crate::deploy::Mode::Coexist
+            && new.op == Op::Apply)
+    {
+        return Err("only apply after a dedicated rollback may change the mode".into());
+    }
+    if o.mode == crate::deploy::Mode::Coexist && new.mode == crate::deploy::Mode::Coexist {
+        let a = o.coexist.as_ref().map(|c| c.spec);
+        let b = new.coexist.as_ref().map(|c| c.spec);
+        if a != b {
+            return Err("coexistence ports cannot change within a cycle".into());
+        }
+        if new.coexist != o.coexist
+            && !(o.op == Op::Apply && o.phase == Phase::RolledBack && new.op == Op::Apply)
+        {
+            return Err("the coexistence record cannot be rewritten here".into());
+        }
     }
     // schema 4: a failed or interrupted transaction is followed only by
     // the recovery the start table allows
@@ -2699,6 +2797,8 @@ impl Store {
             steps,
             units_before,
             seed,
+            mode: None,
+            coexist: None,
         });
         self.begin_planned(op, reality, now, &mut |_| {
             given
@@ -2857,6 +2957,8 @@ impl Store {
             steps,
             units_before,
             seed,
+            mode: planned_mode,
+            coexist: planned_coexist,
         } = plan(view.as_ref()).map_err(LedgerError::Refused)?;
         // Phase 4-3-R1 (P43-A01): an apply in the applied state with
         // nothing to do: confirmed, no transaction and no ledger write
@@ -2942,8 +3044,60 @@ impl Store {
                 (old.baseline.clone(), managed, Some(old.txn_id.clone()))
             }
         };
+        let fresh_cycle = match &existing {
+            None => true,
+            Some(old) => old.phase == Phase::Removed,
+        };
+        let (mode, coexist) = if fresh_cycle {
+            let m = planned_mode.unwrap_or(crate::deploy::Mode::Dedicated);
+            let c = if m == crate::deploy::Mode::Coexist {
+                planned_coexist
+            } else {
+                None
+            };
+            (m, c)
+        } else {
+            let old = existing
+                .as_ref()
+                .ok_or_else(|| LedgerError::refused("no record"))?;
+            let m = planned_mode.unwrap_or(old.mode);
+            if m != old.mode
+                && !(op == Op::Apply
+                    && old.phase == Phase::RolledBack
+                    && old.mode == crate::deploy::Mode::Dedicated
+                    && m == crate::deploy::Mode::Coexist)
+            {
+                return Err(LedgerError::refused(
+                    "a mode change is only allowed by apply after a dedicated rollback",
+                ));
+            }
+            let c = if m == crate::deploy::Mode::Coexist {
+                let old_c = old.coexist.as_ref();
+                let spec = planned_coexist.as_ref().map(|c| c.spec);
+                if let (Some(a), Some(b)) = (old_c, spec) {
+                    if a.spec != b {
+                        return Err(LedgerError::refused(
+                            "coexistence ports cannot be changed in place",
+                        ));
+                    }
+                }
+                let rec = planned_coexist.or_else(|| old.coexist.clone());
+                if rec.is_none() {
+                    return Err(LedgerError::refused("coexistence record missing"));
+                }
+                rec
+            } else {
+                None
+            };
+            (m, c)
+        };
+        let schema = if mode == crate::deploy::Mode::Coexist {
+            SCHEMA_COEXIST
+        } else {
+            SCHEMA
+        };
         let ledger = Ledger {
-            schema: SCHEMA,
+            schema,
             txn_id,
             op,
             phase: Phase::Preparing,
@@ -2956,6 +3110,8 @@ impl Store {
             units_before,
             units_after: Vec::new(),
             failure: None,
+            mode,
+            coexist,
         };
         validate_ledger(&ledger).map_err(|e| LedgerError::refused(&e))?;
         self.save(existing.as_ref(), &ledger)?;
@@ -2974,6 +3130,11 @@ pub struct Planned {
     pub steps: Vec<StepRecord>,
     pub units_before: Vec<UnitSnap>,
     pub seed: Option<BaselineSeed>,
+    /// Phase 1 coexistence: the mode of a fresh/transition apply cycle and
+    /// its record. `None` opens/keeps the existing record (dedicated or
+    /// refresh/rollback/uninstall).
+    pub mode: Option<crate::deploy::Mode>,
+    pub coexist: Option<CoexistRecord>,
 }
 
 /// One in-flight transaction (holds the lock until dropped).
@@ -3401,9 +3562,14 @@ impl<'a> Txn<'a> {
         now: i64,
     ) -> Result<(), LedgerError> {
         self.in_flight()?;
-        if !is_refresh(&self.ledger) {
+        let coexist_transition = self.ledger.op == Op::Apply
+            && self.ledger.mode == crate::deploy::Mode::Coexist
+            && (target == crate::deploy::WEB_CONF
+                || target == crate::deploy::BINARY
+                || target == "/etc/systemd/system/nagiwrap-web.socket");
+        if !is_refresh(&self.ledger) && !coexist_transition {
             return Err(LedgerError::refused(
-                "a managed file is replaced only by a refresh",
+                "a managed file is replaced only by a refresh or a coexistence transition",
             ));
         }
         let Some(idx) = self.ledger.managed.iter().position(|a| {
@@ -3802,6 +3968,20 @@ pub fn encode_ledger(l: &Ledger) -> Vec<u8> {
         "units_after": l.units_after.iter().map(unit).collect::<Vec<_>>(),
         "failure": l.failure.map(|k| k.as_str()),
     });
+    let mut v = v;
+    if l.schema == SCHEMA_COEXIST {
+        v["mode"] = serde_json::json!(l.mode.as_str());
+        v["coexist"] = match &l.coexist {
+            None => serde_json::Value::Null,
+            Some(c) => serde_json::json!({
+                "https_port": c.spec.https_port,
+                "http_port": c.spec.http_port,
+                "original": snap(&Some(c.original.clone())),
+                "placeholder": snap(&Some(c.placeholder.clone())),
+                "backup": snap(&Some(c.backup.clone())),
+            }),
+        };
+    }
     serde_json::to_vec(&v).unwrap_or_default()
 }
 
@@ -3929,9 +4109,18 @@ fn parse_units(v: &serde_json::Value) -> Result<Vec<UnitSnap>, LedgerError> {
 }
 
 fn parse_ledger_value(v: &serde_json::Value) -> Result<Ledger, LedgerError> {
-    let o = crate::sjson::obj(
-        v,
-        "ledger",
+    let schema_peek = v
+        .as_object()
+        .and_then(|m| m.get("schema"))
+        .and_then(|x| x.as_u64())
+        .ok_or_else(bad)?;
+    if !matches!(schema_peek, 5..=7) {
+        return Err(LedgerError::Corrupt(format!(
+            "unknown ledger schema {}",
+            schema_peek
+        )));
+    }
+    let keys: &[&str] = if schema_peek == u64::from(SCHEMA_COEXIST) {
         &[
             "schema",
             "txn_id",
@@ -3946,11 +4135,29 @@ fn parse_ledger_value(v: &serde_json::Value) -> Result<Ledger, LedgerError> {
             "units_before",
             "units_after",
             "failure",
-        ],
-    )
-    .map_err(|_| bad())?;
+            "mode",
+            "coexist",
+        ]
+    } else {
+        &[
+            "schema",
+            "txn_id",
+            "op",
+            "phase",
+            "created_at",
+            "updated_at",
+            "previous_txn",
+            "baseline",
+            "managed",
+            "steps",
+            "units_before",
+            "units_after",
+            "failure",
+        ]
+    };
+    let o = crate::sjson::obj(v, "ledger", keys).map_err(|_| bad())?;
     let schema = o.get("schema").and_then(|v| v.as_u64()).ok_or_else(bad)?;
-    if schema != u64::from(SCHEMA) && schema != u64::from(SCHEMA_PREV) {
+    if !matches!(schema, 5..=7) {
         return Err(LedgerError::Corrupt(format!(
             "unknown ledger schema {}",
             schema
@@ -4218,10 +4425,66 @@ fn parse_ledger_value(v: &serde_json::Value) -> Result<Ledger, LedgerError> {
             proof: parse_proof(so.get("proof"))?,
         });
     }
+    let (mode, coexist) = if schema == u64::from(SCHEMA_COEXIST) {
+        let mode = o
+            .get("mode")
+            .and_then(|v| v.as_str())
+            .and_then(crate::deploy::Mode::parse)
+            .ok_or_else(bad)?;
+        let c = o.get("coexist").ok_or_else(bad)?;
+        if c.is_null() {
+            (mode, None)
+        } else {
+            let co = crate::sjson::obj(
+                c,
+                "coexist",
+                &[
+                    "https_port",
+                    "http_port",
+                    "original",
+                    "placeholder",
+                    "backup",
+                ],
+            )
+            .map_err(|_| bad())?;
+            let port = |k: &str| -> Result<u16, LedgerError> {
+                co.get(k)
+                    .and_then(|v| v.as_u64())
+                    .and_then(|p| u16::try_from(p).ok())
+                    .ok_or_else(bad)
+            };
+            let http_port = match co.get("http_port") {
+                None | Some(serde_json::Value::Null) => None,
+                Some(serde_json::Value::Number(n)) => {
+                    Some(u16::try_from(n.as_u64().ok_or_else(bad)?).map_err(|_| bad())?)
+                }
+                _ => return Err(bad()),
+            };
+            let original = parse_snapshot(co.get("original").ok_or_else(bad)?)?.ok_or_else(bad)?;
+            let placeholder =
+                parse_snapshot(co.get("placeholder").ok_or_else(bad)?)?.ok_or_else(bad)?;
+            let backup = parse_snapshot(co.get("backup").ok_or_else(bad)?)?.ok_or_else(bad)?;
+            (
+                mode,
+                Some(CoexistRecord {
+                    spec: crate::deploy::CoexistSpec {
+                        https_port: port("https_port")?,
+                        http_port,
+                    },
+                    original,
+                    placeholder,
+                    backup,
+                }),
+            )
+        }
+    } else {
+        (crate::deploy::Mode::Dedicated, None)
+    };
     let l = Ledger {
-        // the schema read (5 or 6): validation refuses link evidence in a
-        // schema 5 record
+        // the schema read (5, 6 or 7): validation refuses invalid combinations
         schema: schema as u32,
+        mode,
+        coexist,
         txn_id: s("txn_id").ok_or_else(bad)?,
         op,
         phase,

@@ -121,6 +121,9 @@ pub struct ApacheFacts {
     pub fpm_pools: Obs<Vec<String>>,
     pub dedicated: Tri,
     pub dedicated_reasons: Vec<String>,
+    /// Phase 1 coexistence: conservative read-only inspection for the
+    /// explicit coexist mode. It does not change the dedicated judgment.
+    pub coexist: crate::apachecfg::CoexistFacts,
     pub custom_auth: Vec<String>,
     /// Every distinct AuthUserFile in nagios.conf (absolute).
     pub auth_user_files: Vec<String>,
@@ -560,6 +563,7 @@ fn collect_apache(
         fpm_pools: Err(Unavail::NotApplicable),
         dedicated: Tri::Unknown,
         dedicated_reasons: Vec::new(),
+        coexist: crate::apachecfg::CoexistFacts::unknown("httpd_not_checked"),
         custom_auth: Vec::new(),
         auth_user_files: Vec::new(),
     };
@@ -607,6 +611,7 @@ fn collect_apache(
     // untrusted path as root) is not an answer (Phase 1b-R1 review B1).
     if a.httpd_rpm.is_none() && matches!(host.lstat("/etc/httpd"), Err(Unavail::NotFound)) {
         a.dedicated_reasons.push("httpd_not_installed".into());
+        a.coexist = crate::apachecfg::CoexistFacts::unknown("httpd_not_installed");
         return a;
     }
 
@@ -1009,6 +1014,7 @@ fn collect_apache(
         Tri::Yes
     };
     a.dedicated_reasons = other_use.into_iter().chain(unknown).collect();
+    a.coexist = crate::apachecfg::inspect(host);
     a
 }
 

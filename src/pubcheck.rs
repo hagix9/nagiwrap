@@ -164,6 +164,18 @@ pub fn parse_head(buf: &[u8]) -> Result<Answer, String> {
     })
 }
 
+/// The HTTP `Host` authority for a configured port: non-default ports must
+/// be explicit because Nagiwrap's Host check (web/request.rs) enforces it.
+fn host_header(host: &str, port: u16, default: u16) -> String {
+    if port == default {
+        host.to_string()
+    } else if host.contains(':') && !host.starts_with('[') {
+        format!("[{host}]:{port}")
+    } else {
+        format!("{host}:{port}")
+    }
+}
+
 /// One HTTPS request over loopback with the pinned certificate.
 fn https_get(port: u16, host: &str, path: &str, fingerprint: &str) -> Result<Answer, String> {
     // ring provider, as for db update and the web (no aws-lc-rs; the
@@ -186,7 +198,8 @@ fn https_get(port: u16, host: &str, path: &str, fingerprint: &str) -> Result<Ans
         .map_err(|e| format!("tls connection: {e}"))?;
     let mut sock = connect(port)?;
     let mut tls = rustls::StreamOwned::new(conn, &mut sock);
-    tls.write_all(&request(path, host))
+    let host_header = host_header(host, port, 443);
+    tls.write_all(&request(path, &host_header))
         .map_err(|e| format!("tls handshake or write: {e}"))?;
     read_head(&mut tls)
 }
@@ -194,7 +207,8 @@ fn https_get(port: u16, host: &str, path: &str, fingerprint: &str) -> Result<Ans
 /// One plain HTTP request over loopback.
 fn http_get(port: u16, host: &str, path: &str) -> Result<Answer, String> {
     let mut sock = connect(port)?;
-    sock.write_all(&request(path, host))
+    let host_header = host_header(host, port, 80);
+    sock.write_all(&request(path, &host_header))
         .map_err(|e| format!("write: {}", e.kind()))?;
     read_head(&mut sock)
 }
@@ -203,6 +217,17 @@ fn http_get(port: u16, host: &str, path: &str) -> Result<Answer, String> {
 /// server name, `fingerprint` the leaf fingerprint of the TLS generation
 /// in use. Returns the list of what failed (empty: verified).
 pub fn verify(host: &str, fingerprint: &str) -> Vec<String> {
+    verify_ports(host, fingerprint, 443, Some(80))
+}
+
+/// `verify` for the explicitly configured listeners (coexistence uses a
+/// selected HTTPS port and an optional HTTP redirect port).
+pub fn verify_ports(
+    host: &str,
+    fingerprint: &str,
+    https_port: u16,
+    http_port: Option<u16>,
+) -> Vec<String> {
     let mut failed = Vec::new();
     let mut expect =
         |what: &str, got: Result<Answer, String>, ok: &dyn Fn(&Answer) -> bool| match got {
@@ -210,17 +235,19 @@ pub fn verify(host: &str, fingerprint: &str) -> Vec<String> {
             Ok(a) => failed.push(format!("{what}: unexpected answer {}", a.status)),
             Err(e) => failed.push(format!("{what}: {e}")),
         };
-    expect("https /", https_get(443, host, "/", fingerprint), &|a| {
-        a.status == 302 && a.location.as_deref() == Some("/nagios/")
-    });
+    expect(
+        "https /",
+        https_get(https_port, host, "/", fingerprint),
+        &|a| a.status == 302 && a.location.as_deref() == Some("/nagios/"),
+    );
     expect(
         "https login page",
-        https_get(443, host, "/nagiwrap/login", fingerprint),
+        https_get(https_port, host, "/nagiwrap/login", fingerprint),
         &|a| a.status == 200,
     );
     expect(
         "https cgi without a session",
-        https_get(443, host, "/nagios/cgi-bin/status.cgi", fingerprint),
+        https_get(https_port, host, "/nagios/cgi-bin/status.cgi", fingerprint),
         &|a| {
             a.status == 303
                 && a.location
@@ -228,12 +255,14 @@ pub fn verify(host: &str, fingerprint: &str) -> Vec<String> {
                     .is_some_and(|l| l.starts_with("/nagiwrap/login"))
         },
     );
-    expect("http /", http_get(80, host, "/"), &|a| {
-        matches!(a.status, 301 | 302 | 307 | 308)
-            && a.location
-                .as_deref()
-                .is_some_and(|l| l.starts_with("https://"))
-    });
+    if let Some(port) = http_port {
+        expect("http /", http_get(port, host, "/"), &|a| {
+            matches!(a.status, 301 | 302 | 307 | 308)
+                && a.location
+                    .as_deref()
+                    .is_some_and(|l| l.starts_with("https://"))
+        });
+    }
     failed
 }
 
@@ -299,8 +328,27 @@ pub const AUTH_PATH: &str = "/nagios/cgi-bin/status.cgi";
 /// baseline) and after a restoration (must be identical). No credential
 /// is ever sent; only the status line and headers are read.
 pub fn auth_probe(port: u16, tls: bool, v6: bool) -> String {
+    probe_path(port, tls, v6, AUTH_PATH)
+}
+
+/// Phase 1 coexistence: the old Apache Nagios publication must be denied on
+/// both the static UI path and the CGI path before apply records success.
+pub fn legacy_route_disabled(port: u16, tls: bool, v6: bool) -> Result<(), String> {
+    for path in ["/nagios/", AUTH_PATH] {
+        let r = probe_path(port, tls, v6, path);
+        if !(r.starts_with("status 404") || r.starts_with("status 403")) {
+            return Err(format!(
+                "{path} on port {port}: expected 404/403, got {}",
+                r.split_whitespace().take(2).collect::<Vec<_>>().join(" ")
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn probe_path(port: u16, tls: bool, v6: bool, path: &str) -> String {
     let req = format!(
-        "GET {AUTH_PATH} HTTP/1.1\r\nHost: localhost\r\nUser-Agent: nagiwrap-restore-check\r\nConnection: close\r\n\r\n"
+        "GET {path} HTTP/1.1\r\nHost: localhost\r\nUser-Agent: nagiwrap-restore-check\r\nConnection: close\r\n\r\n"
     );
     let Ok(mut sock) = connect_on(port, v6) else {
         return "error connect".into();

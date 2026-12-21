@@ -32,7 +32,8 @@
 //!   accounts; ends in `removed`. The ledger file stays (the record of
 //!   the removal), with the diagnostic DB.
 
-use crate::deploy::{self, Content, LinkItem, Owner, Variant};
+use crate::apachecfg;
+use crate::deploy::{self, CoexistSpec, Content, LinkItem, Mode, Owner, Variant};
 use crate::host::{Admin, Cmd, Host, Kind, Unavail};
 use crate::ledger::{
     self, AccountObserved, AccountSnap, AssetPresence, AssetState, AssetType, BaselineSeed,
@@ -644,11 +645,11 @@ fn main_pids(host: &dyn Host) -> Option<BTreeMap<String, u32>> {
     Some(out)
 }
 
-/// The socket units listening on TCP port 80 or 443, by port
+/// The socket units listening on any TCP port, by port
 /// (`systemctl list-sockets`; R1-NB05): `(port, address, unit)`. The unit
 /// is the first field ending in `.socket` (an address may contain a
 /// space, as netlink ones do). `None`: could not be confirmed.
-fn socket_units(host: &dyn Host) -> Option<Vec<(u16, String, String)>> {
+fn socket_units_all(host: &dyn Host) -> Option<Vec<(u16, String, String)>> {
     let o = host.run(Cmd::ListSockets).ok()?;
     if o.code != Some(0) {
         return None;
@@ -688,16 +689,14 @@ fn socket_units(host: &dyn Host) -> Option<Vec<(u16, String, String)>> {
         let Ok(port) = port.parse::<u16>() else {
             continue;
         };
-        if port == 80 || port == 443 {
-            out.push((port, addr.to_string(), w[at].to_string()));
-        }
+        out.push((port, addr.to_string(), w[at].to_string()));
     }
     Some(out)
 }
 
-/// Every listener on ports 443 and 80 (IPv4 and IPv6, `ss -ltnp`).
+/// Every listener on the given TCP ports (IPv4 and IPv6, `ss -ltnp`).
 /// `None`: could not be confirmed.
-pub fn listeners(host: &dyn Host) -> Option<Vec<crate::parse::Listen>> {
+pub fn listeners_on(host: &dyn Host, ports: &[u16]) -> Option<Vec<crate::parse::Listen>> {
     let o = host.run(Cmd::SsListen).ok()?;
     if o.code != Some(0) {
         return None;
@@ -705,9 +704,15 @@ pub fn listeners(host: &dyn Host) -> Option<Vec<crate::parse::Listen>> {
     let all = crate::parse::ss_listen_detail(&o.stdout)?;
     Some(
         all.into_iter()
-            .filter(|l| l.port == 443 || l.port == 80)
+            .filter(|l| ports.contains(&l.port))
             .collect(),
     )
+}
+
+/// Every listener on ports 443 and 80 (IPv4 and IPv6, `ss -ltnp`).
+/// `None`: could not be confirmed.
+pub fn listeners(host: &dyn Host) -> Option<Vec<crate::parse::Listen>> {
+    listeners_on(host, &[443, 80])
 }
 
 /// The listeners as the baseline records them (sorted, one entry per
@@ -745,22 +750,22 @@ const WILDCARD: [&str; 3] = ["*", "0.0.0.0", "[::]"];
 /// nothing else listens there. `None`: could not be confirmed. This does
 /// not prove what a client gets on every address: that is the loopback
 /// probe's part, and it covers loopback only.
-fn ports_are_nagiwrap(host: &dyn Host) -> Option<Result<(), String>> {
-    let ls = listeners(host)?;
+fn ports_are_nagiwrap_set(host: &dyn Host, expected_ports: &[u16]) -> Option<Result<(), String>> {
+    let ls = listeners_on(host, expected_ports)?;
     let pids = main_pids(host)?;
-    let socks = socket_units(host)?;
+    let socks = socket_units_all(host)?;
     let web = pids.get("nagiwrap-web.service").copied().unwrap_or(0);
-    for port in [443u16, 80] {
+    for port in expected_ports {
         if !ls
             .iter()
-            .any(|l| l.port == port && l.procs.iter().any(|(n, p)| n == "systemd" && *p == 1))
+            .any(|l| l.port == *port && l.procs.iter().any(|(n, p)| n == "systemd" && *p == 1))
         {
             return Some(Err(format!("port {port} is not held by the web socket")));
         }
         // R1-NB05: what PID 1 holds there is Nagiwrap's own socket unit
         // (its unit file is a registered asset, compared by hash, so its
         // Listen= lines are Nagiwrap's), and no other socket unit
-        let on: Vec<&(u16, String, String)> = socks.iter().filter(|s| s.0 == port).collect();
+        let on: Vec<&(u16, String, String)> = socks.iter().filter(|s| s.0 == *port).collect();
         if on.is_empty() {
             return Some(Err(format!("port {port}: no socket unit is listed for it")));
         }
@@ -793,6 +798,30 @@ fn ports_are_nagiwrap(host: &dyn Host) -> Option<Result<(), String>> {
         }
     }
     Some(Ok(()))
+}
+
+fn ports_are_nagiwrap(host: &dyn Host) -> Option<Result<(), String>> {
+    ports_are_nagiwrap_set(host, &[443, 80])
+}
+
+/// The TCP ports the web socket must hold for a ledger's mode.
+fn nagiwrap_ports(l: &Ledger) -> Option<Vec<u16>> {
+    match l.mode {
+        Mode::Dedicated => Some(vec![443, 80]),
+        Mode::Coexist => {
+            let s = l.coexist.as_ref()?.spec;
+            let mut v = vec![s.https_port];
+            if let Some(h) = s.http_port {
+                v.push(h);
+            }
+            Some(v)
+        }
+    }
+}
+
+fn ports_are_nagiwrap_for(host: &dyn Host, l: &Ledger) -> Option<Result<(), String>> {
+    let ports = nagiwrap_ports(l)?;
+    ports_are_nagiwrap_set(host, &ports)
 }
 
 /// The listeners on 80/443 are those before the introduction (P42-B03):
@@ -977,7 +1006,7 @@ impl Acc {
 }
 
 /// Exact snapshot comparison (kind, owner, group, mode, hash, link).
-fn snap_matches(want: &Snapshot, got: &Observed) -> Option<bool> {
+pub fn snap_matches(want: &Snapshot, got: &Observed) -> Option<bool> {
     match got {
         Observed::Unknown => None,
         Observed::Absent => Some(!want.exists),
@@ -1064,7 +1093,7 @@ pub fn reconcile(host: &dyn Host, l: &Ledger) -> Check {
         acc.note(m, a.target.clone());
     }
     // unregistered objects at the formal layout's names
-    for p in deploy::path_items() {
+    for p in deploy::path_items_for(l.mode) {
         if registered_paths.contains(p.path) {
             continue;
         }
@@ -1098,7 +1127,7 @@ pub fn reconcile(host: &dyn Host, l: &Ledger) -> Check {
     // Nagiwrap's own units are checked.
     if l.phase != Phase::Preparing {
         let want_present = l.phase == Phase::Applied;
-        for link in deploy::links() {
+        for link in deploy::links_for(l.mode) {
             if l.phase == Phase::Removed && deploy::is_mask(&link) {
                 continue;
             }
@@ -1145,7 +1174,9 @@ pub fn reconcile(host: &dyn Host, l: &Ledger) -> Check {
                     // administrator's again (started, stopped, enabled,
                     // disabled, reconfigured: no drift of Nagiwrap's);
                     // only Nagiwrap's own units stay checked (gone)
-                    if l.phase == Phase::Removed && !want.id.starts_with("nagiwrap-") {
+                    if (l.phase == Phase::Removed || l.mode == Mode::Coexist)
+                        && !want.id.starts_with("nagiwrap-")
+                    {
                         continue;
                     }
                     match unit(&us, &want.id) {
@@ -1165,10 +1196,46 @@ pub fn reconcile(host: &dyn Host, l: &Ledger) -> Check {
     // the administrator does with Apache afterwards (stopping it, moving
     // it to another port) is theirs and no drift of Nagiwrap's.
     if l.phase == Phase::Applied {
-        match ports_are_nagiwrap(host) {
-            None => acc.unknown.push("the listeners on ports 80/443".into()),
-            Some(Ok(())) => {}
-            Some(Err(e)) => acc.drift.push(e),
+        if l.mode == Mode::Coexist {
+            let Some(c) = &l.coexist else {
+                acc.drift.push("coexistence record missing".into());
+                return acc.result();
+            };
+            match observe(host, deploy::NAGIOS_APACHE_CONF) {
+                Observed::Present(s) => match snap_matches(&c.placeholder, &Observed::Present(s)) {
+                    Some(true) => {}
+                    Some(false) => acc.drift.push(
+                        "the Apache Nagios configuration is not Nagiwrap's placeholder".into(),
+                    ),
+                    None => acc.unknown.push("the Apache Nagios configuration".into()),
+                },
+                Observed::Absent => acc
+                    .drift
+                    .push("the Apache Nagios configuration is missing".into()),
+                Observed::Unknown => acc.unknown.push("the Apache Nagios configuration".into()),
+            }
+            let ports = match c.spec.http_port {
+                Some(h) => vec![c.spec.https_port, h],
+                None => vec![c.spec.https_port],
+            };
+            match ports_are_nagiwrap_set(host, &ports) {
+                None => acc.unknown.push(format!(
+                    "the listeners on ports {}",
+                    ports
+                        .iter()
+                        .map(u16::to_string)
+                        .collect::<Vec<_>>()
+                        .join("/")
+                )),
+                Some(Ok(())) => {}
+                Some(Err(e)) => acc.drift.push(e),
+            }
+        } else {
+            match ports_are_nagiwrap(host) {
+                None => acc.unknown.push("the listeners on ports 80/443".into()),
+                Some(Ok(())) => {}
+                Some(Err(e)) => acc.drift.push(e),
+            }
         }
     }
     if l.phase == Phase::Removed {
@@ -1306,7 +1373,7 @@ impl ledger::Reality for Live<'_> {
         };
         match candidate.phase {
             Phase::Applied => {
-                if publication_failures(self.host, sys).is_empty()
+                if publication_failures(self.host, sys, candidate).is_empty()
                     && readiness_failures(self.host, sys).is_empty()
                 {
                     ReconcileStatus::Match
@@ -1324,7 +1391,7 @@ impl ledger::Reality for Live<'_> {
     }
 }
 
-fn publication_failures(host: &dyn Host, sys: &dyn Sys) -> Vec<String> {
+fn publication_failures(host: &dyn Host, sys: &dyn Sys, l: &Ledger) -> Vec<String> {
     let fp = match sys.tls_fingerprint(deploy::TLS_DIR) {
         Ok(f) => f,
         Err(e) => return vec![format!("TLS generation in use: {e}")],
@@ -1333,7 +1400,14 @@ fn publication_failures(host: &dyn Host, sys: &dyn Sys) -> Vec<String> {
         Some(h) => h,
         None => return vec!["web.conf server name".into()],
     };
-    sys.probe(&name, &fp)
+    if l.mode == Mode::Coexist {
+        let Some(spec) = l.coexist.as_ref().map(|c| c.spec) else {
+            return vec!["coexistence record missing".into()];
+        };
+        sys.probe_ports(&name, &fp, spec.https_port, spec.http_port)
+    } else {
+        sys.probe(&name, &fp)
+    }
 }
 
 /// Phase 4-2-EL7-R1 (P42-EL7-B04): what a published web does not show by
@@ -1571,6 +1645,9 @@ pub struct ApplyInputs {
     pub variant: Option<Variant>,
     pub server_names: Vec<String>,
     pub auth_passwd: String,
+    /// Phase 1 coexistence mode and explicitly selected ports.
+    pub mode: Mode,
+    pub coexist: Option<CoexistSpec>,
     /// (ja, en): any refusal stops apply before anything is changed.
     pub refusals: Vec<(String, String)>,
     /// (ja, en): shown, not blocking.
@@ -1587,23 +1664,40 @@ pub fn apply_inputs(
     f: &crate::facts::Facts,
     p: &crate::plan::Plan,
     host_names: Vec<String>,
+    mode: Mode,
+    coexist: Option<CoexistSpec>,
 ) -> ApplyInputs {
     use crate::plan::CheckStatus as S;
     let mut refusals = Vec::new();
     let mut notices = Vec::new();
-    let required = [
-        "os-arch",
-        "nagios-rpm",
-        "dedicated-host",
-        "systemd",
-        "tls",
-        "admin-account",
-        "default-password",
-        "port-80-conflict",
-        "port-443-conflict",
-        "cgi-trust",
-        "cgi-files",
-    ];
+    let required: &[&str] = match mode {
+        Mode::Dedicated => &[
+            "os-arch",
+            "nagios-rpm",
+            "dedicated-host",
+            "systemd",
+            "tls",
+            "admin-account",
+            "default-password",
+            "port-80-conflict",
+            "port-443-conflict",
+            "cgi-trust",
+            "cgi-files",
+        ],
+        Mode::Coexist => &[
+            "os-arch",
+            "nagios-rpm",
+            "systemd",
+            "tls",
+            "admin-account",
+            "default-password",
+            "coexist-apache",
+            "coexist-ports",
+            "coexist-reload",
+            "cgi-trust",
+            "cgi-files",
+        ],
+    };
     for c in &p.checks {
         if required.contains(&c.id) && c.status != S::Pass {
             refusals.push(msg(
@@ -1631,7 +1725,7 @@ pub fn apply_inputs(
             }
         }
     }
-    for id in required {
+    for id in required.iter().copied() {
         if !p.checks.iter().any(|c| c.id == id) {
             refusals.push(msg(
                 format!("事前条件 {id} を確認できませんでした"),
@@ -1687,10 +1781,36 @@ pub fn apply_inputs(
             "no server name (host name or address) could be determined",
         ));
     }
+    if mode == Mode::Coexist {
+        match coexist {
+            None => refusals.push(msg(
+                "共存モードには --https-port PORT の指定が必要です",
+                "coexistence mode needs --https-port PORT",
+            )),
+            Some(s) if !s.valid() || s.https_port == 80 || s.https_port == 443 => {
+                refusals.push(msg(
+                    "共存モードの HTTPS ポートは 80/443 以外の有効なポートを指定してください",
+                    "coexistence needs a valid HTTPS port other than 80/443",
+                ))
+            }
+            Some(s) if s.http_port.is_some_and(|p| p == 80 || p == 443) => refusals.push(msg(
+                "共存モードの HTTP リダイレクトポートは 80/443 以外を指定してください",
+                "the coexistence HTTP redirect port must not be 80/443",
+            )),
+            _ => {}
+        }
+    } else if coexist.is_some() {
+        refusals.push(msg(
+            "専用モードでは --https-port / --http-redirect-port を指定できません",
+            "dedicated mode does not accept --https-port / --http-redirect-port",
+        ));
+    }
     ApplyInputs {
         variant,
         server_names,
         auth_passwd: f.auth.passwd_path.clone(),
+        mode,
+        coexist: if mode == Mode::Coexist { coexist } else { None },
         refusals,
         notices,
     }
@@ -1855,6 +1975,36 @@ enum Action {
     /// at the installed path runs the installed one (no process of an
     /// earlier version is left).
     BinaryCurrent,
+    /// Phase 1 coexistence: write the original stock nagios.conf bytes to
+    /// Nagiwrap's managed backup file.
+    WriteFileRaw(&'static str, Vec<u8>, Owner, Owner, u32),
+    /// Replace the stock Apache Nagios configuration with the managed
+    /// comment-only placeholder after checking its expected snapshot.
+    ReplaceNagiosConf {
+        expected: Snapshot,
+        placeholder: Vec<u8>,
+        mode: u32,
+    },
+    /// Restore the original stock nagios.conf from the managed backup after
+    /// checking the placeholder snapshot.
+    RestoreNagiosConf {
+        expected: Snapshot,
+        original: Vec<u8>,
+        mode: u32,
+    },
+    /// Remove a proven temporary file left by an interrupted apply or
+    /// restoration. Only empty bytes, the placeholder or the original
+    /// recorded bytes are accepted.
+    RemoveNagiosTemp {
+        path: &'static str,
+        proof: (u64, u64),
+        original_sha: String,
+    },
+    /// Graceful reload of the running Apache (never stop/restart/mask).
+    ReloadApache,
+    /// Verify the old Apache Nagios route is denied on every recorded
+    /// listener (configuration proof plus live HTTP(S) probes).
+    VerifyLegacyDisabled,
 }
 
 struct PlannedStep {
@@ -1947,14 +2097,21 @@ struct Desired {
     web_conf: Option<String>,
     binary: Option<Vec<u8>>,
     variant: Variant,
+    mode: Mode,
+    spec: Option<CoexistSpec>,
+    apache_backup: Option<Vec<u8>>,
 }
 
 impl Desired {
     fn bytes(&self, c: Content) -> Option<Vec<u8>> {
         match c {
             Content::Unit(n) => deploy::unit_text(n, self.variant).map(|t| t.as_bytes().to_vec()),
+            Content::WebSocket => {
+                deploy::web_socket_text(self.mode, self.spec).map(String::into_bytes)
+            }
             Content::WebConf => self.web_conf.clone().map(String::into_bytes),
             Content::Binary => self.binary.clone(),
+            Content::ApacheConfBackup => self.apache_backup.clone(),
             // made when written (never compared with a desired content)
             Content::Lock => None,
         }
@@ -1979,7 +2136,13 @@ fn gid_of(a: &Option<Accounts>, o: Owner) -> Option<u32> {
     }
 }
 
-type ApplyPlan = (Vec<PlannedStep>, Option<BaselineSeed>, Vec<UnitSnap>);
+type ApplyPlan = (
+    Vec<PlannedStep>,
+    Option<BaselineSeed>,
+    Vec<UnitSnap>,
+    Option<Mode>,
+    Option<ledger::CoexistRecord>,
+);
 
 /// Build the apply plan under the lock. Refusals: any object at a
 /// formal name that this cycle did not register; a registered asset not
@@ -2219,14 +2382,132 @@ fn plan_apply(
     old: Option<&Ledger>,
 ) -> Result<ApplyPlan, String> {
     let variant = inp.variant.ok_or("the OS is not supported for apply")?;
+    let mode = inp.mode;
+    let spec = if mode == Mode::Coexist {
+        Some(inp.coexist.ok_or("coexistence ports are missing")?)
+    } else {
+        None
+    };
     // EL8 to EL10 run the RPM CGIs in place: a group- or world-writable one
     // is refused by the view. Phase 4-3-R2 (P43R1-B02): the group write of
     // those the signed header lists with exactly that mode is removed below
     // (`rpm_mode_steps`); anything else is refused before any change.
     let cycle = old.filter(|l| l.phase != Phase::Removed);
     let fresh = cycle.is_none();
+    if let Some(o) = cycle {
+        match (mode, o.mode, o.phase) {
+            (Mode::Coexist, Mode::Coexist, Phase::RolledBack) => {
+                if o.coexist.as_ref().map(|c| c.spec) != spec {
+                    return Err(
+                        "the coexistence ports differ from the recorded cycle; ports cannot be changed in place"
+                            .into(),
+                    );
+                }
+            }
+            (Mode::Coexist, Mode::Dedicated, Phase::RolledBack) => {}
+            (Mode::Dedicated, Mode::Dedicated, Phase::RolledBack) => {}
+            (Mode::Dedicated, Mode::Coexist, _) => {
+                return Err(
+                    "changing from coexistence to dedicated mode is not supported in place; run `nagiwrap uninstall` first"
+                        .into(),
+                )
+            }
+            _ => {
+                return Err(format!(
+                    "this recorded state cannot start apply in {} mode (run rollback or uninstall first)",
+                    mode.as_str()
+                ))
+            }
+        }
+    }
+    if mode == Mode::Coexist {
+        let Some(s) = spec else {
+            return Err("coexistence ports are missing".into());
+        };
+        if !s.valid()
+            || s.https_port == 80
+            || s.https_port == 443
+            || s.http_port.is_some_and(|p| p == 80 || p == 443)
+        {
+            return Err("coexistence ports must be valid and must not be 80/443".into());
+        }
+    }
     let mut steps = Vec::new();
     let mut seed = BaselineSeed::default();
+    let mut apache_original_bytes: Option<Vec<u8>> = None;
+    let mut coexist_record: Option<ledger::CoexistRecord> = None;
+    if let Some(spec) = spec {
+        let (got, _) = observe_id(host, deploy::NAGIOS_APACHE_CONF);
+        let original = match got {
+            Observed::Present(s) if s.kind.as_deref() == Some("file") => s,
+            Observed::Unknown => {
+                return Err("the Apache Nagios configuration cannot be confirmed".into())
+            }
+            Observed::Absent => return Err("the Apache Nagios configuration is missing".into()),
+            Observed::Present(_) => {
+                return Err("the Apache Nagios configuration is not a regular file".into())
+            }
+        };
+        if original.uid != Some(0)
+            || original.gid != Some(0)
+            || original.mode.is_none_or(|m| m & 0o022 != 0)
+        {
+            return Err(
+                "the Apache Nagios configuration has untrusted owner, group or mode".into(),
+            );
+        }
+        if host.access_acl(deploy::NAGIOS_APACHE_CONF) != Ok(false) {
+            return Err("the Apache Nagios configuration ACL cannot be confirmed".into());
+        }
+        let (text, trust) = host
+            .read_text_diag(deploy::NAGIOS_APACHE_CONF, 1024 * 1024)
+            .map_err(|e| {
+                format!(
+                    "the Apache Nagios configuration cannot be read: {}",
+                    e.code()
+                )
+            })?;
+        if trust != crate::host::PathTrust::Verified {
+            return Err("the Apache Nagios configuration path is not trusted".into());
+        }
+        if original.sha256.as_deref() != Some(sha_hex(text.as_bytes()).as_str()) {
+            return Err("the Apache Nagios configuration changed while it was read".into());
+        }
+        if text == deploy::NAGIOS_APACHE_PLACEHOLDER {
+            return Err("the Apache Nagios configuration is already a Nagiwrap placeholder; run rollback first".into());
+        }
+        let ph_bytes = deploy::NAGIOS_APACHE_PLACEHOLDER.as_bytes().to_vec();
+        let placeholder = Snapshot {
+            path: deploy::NAGIOS_APACHE_CONF.to_string(),
+            exists: true,
+            kind: Some("file".into()),
+            uid: Some(0),
+            gid: Some(0),
+            mode: Some(0o644),
+            sha256: Some(sha_hex(&ph_bytes)),
+            link_target: None,
+        };
+        let backup = Snapshot {
+            path: deploy::APACHE_CONF_BACKUP.to_string(),
+            exists: true,
+            kind: Some("file".into()),
+            uid: Some(0),
+            gid: Some(0),
+            mode: Some(0o600),
+            sha256: original.sha256.clone(),
+            link_target: None,
+        };
+        apache_original_bytes = Some(text.into_bytes());
+        coexist_record = Some(ledger::CoexistRecord {
+            spec,
+            original: original.clone(),
+            placeholder,
+            backup,
+        });
+        if fresh {
+            seed.assets.push(original);
+        }
+    }
     // The TLS store and the view directory live below the ledger
     // directory: the service users must be able to traverse it. An
     // existing directory is never changed by apply; refuse instead.
@@ -2373,8 +2654,13 @@ fn plan_apply(
         web_conf: None,
         binary: Some(binary.to_vec()),
         variant,
+        mode,
+        spec,
+        apache_backup: apache_original_bytes.clone(),
     };
-    for item in deploy::path_items() {
+    let transition = mode == Mode::Coexist
+        && old.is_some_and(|o| o.mode != Mode::Coexist && o.phase == Phase::RolledBack);
+    for item in deploy::path_items_for(mode) {
         let before = observe(host, item.path);
         // a name of another variant's layout (Phase 4-2-EL7) is not
         // placed here; an object there is still a conflict (it would be
@@ -2408,19 +2694,56 @@ fn plan_apply(
                 {
                     return Err(format!("{} is not as recorded", item.path));
                 }
-                if let Some(c) = item
+                let is_webconf = item.content.is_some_and(|c| matches!(c, Content::WebConf));
+                let is_websocket = item.path == "/etc/systemd/system/nagiwrap-web.socket";
+                if is_webconf && transition {
+                    Action::ReplaceFile(
+                        item.path,
+                        Content::WebConf,
+                        item.owner,
+                        item.group,
+                        item.mode,
+                        variant,
+                    )
+                } else if transition && matches!(item.content, Some(Content::Binary)) {
+                    // Phase 1-R1 (real v0.1.1 migration): the dedicated
+                    // installation's binary is the earlier version; the
+                    // coexistence transition replaces it with the running
+                    // candidate, like web.conf and the socket unit.
+                    let c = Content::Binary;
+                    let want = desired.bytes(c).ok_or("binary missing")?;
+                    if m.expected.as_ref().and_then(|w| w.sha256.clone()) != Some(sha_hex(&want)) {
+                        Action::ReplaceFile(
+                            item.path, c, item.owner, item.group, item.mode, variant,
+                        )
+                    } else {
+                        Action::Reuse
+                    }
+                } else if is_websocket && transition {
+                    let c = Content::WebSocket;
+                    let want = desired.bytes(c).ok_or("web socket text missing")?;
+                    if m.expected.as_ref().and_then(|w| w.sha256.clone()) != Some(sha_hex(&want)) {
+                        Action::ReplaceFile(
+                            item.path, c, item.owner, item.group, item.mode, variant,
+                        )
+                    } else {
+                        Action::Reuse
+                    }
+                } else if let Some(c) = item
                     .content
                     .filter(|c| !matches!(c, Content::WebConf | Content::Lock))
                 {
                     let want = desired.bytes(c).ok_or("unit text missing")?;
                     if m.expected.as_ref().and_then(|w| w.sha256.clone()) != Some(sha_hex(&want)) {
                         return Err(format!(
-                            "{} differs from what this version installs: nothing was changed and Apache stays masked; finish the operation with the version that started it (its apply); `uninstall` then `apply` would publish Apache in between",
+                            "{} differs from what this version installs: nothing was changed; finish with the same mode/ports, or rollback/uninstall",
                             item.path
                         ));
                     }
+                    Action::Reuse
+                } else {
+                    Action::Reuse
                 }
-                Action::Reuse
             }
             (Some(_), _) => return Err(format!("{} is registered but missing", item.path)),
             (None, Observed::Present(_)) => {
@@ -2431,6 +2754,15 @@ fn plan_apply(
             }
             (None, _) => match item.content {
                 None => Action::Mkdir(item.path, item.group, item.mode),
+                Some(Content::ApacheConfBackup) => Action::WriteFileRaw(
+                    item.path,
+                    apache_original_bytes
+                        .clone()
+                        .ok_or("the original Apache Nagios configuration is missing")?,
+                    item.owner,
+                    item.group,
+                    item.mode,
+                ),
                 Some(c) => Action::WriteFile(item.path, c, item.owner, item.group, item.mode),
             },
         };
@@ -2535,10 +2867,14 @@ fn plan_apply(
     if variant != Variant::El7 {
         steps.extend(rpm_mode_steps(host, None, &mut Vec::new())?);
     }
-    // P42-B02: the preconditions once more, right before Apache is masked
+    // P42-B02: the preconditions once more, right before Apache is changed
     steps.push(step(
         "recheck",
-        "the preconditions, right before Apache is masked",
+        if mode == Mode::Coexist {
+            "the preconditions, right before Apache's Nagios configuration is changed"
+        } else {
+            "the preconditions, right before Apache is masked"
+        },
         Action::Recheck,
         None,
         None,
@@ -2553,52 +2889,91 @@ fn plan_apply(
             inst.join(", ")
         ));
     }
-    // masks first, then Apache is stopped and the ports confirmed free
-    let links = deploy::links();
-    for l in links.iter().filter(|l| deploy::is_mask(l)) {
-        let before = observe(host, &l.path);
-        match &before {
-            Observed::Absent => {}
-            Observed::Unknown => return Err(format!("{} cannot be confirmed", l.path)),
-            Observed::Present(_) => {
-                return Err(format!(
-                    "{} already exists (Apache is masked or overridden by the administrator); not changed",
-                    l.path
-                ))
+    let links = deploy::links_for(mode);
+    if mode == Mode::Dedicated {
+        // masks first, then Apache is stopped and the ports confirmed free
+        for l in links.iter().filter(|l| deploy::is_mask(l)) {
+            let before = observe(host, &l.path);
+            match &before {
+                Observed::Absent => {}
+                Observed::Unknown => return Err(format!("{} cannot be confirmed", l.path)),
+                Observed::Present(_) => {
+                    return Err(format!(
+                        "{} already exists (Apache is masked or overridden by the administrator); not changed",
+                        l.path
+                    ))
+                }
             }
-        }
-        if fresh {
-            seed.assets.push(Snapshot::absent(&l.path));
+            if fresh {
+                seed.assets.push(Snapshot::absent(&l.path));
+            }
+            steps.push(step(
+                &step_id("mask", &l.path),
+                &format!("mask {}", l.path),
+                Action::Link(l.clone()),
+                Some((AssetType::Link, &l.path)),
+                Some(Snapshot::absent(&l.path)),
+            ));
         }
         steps.push(step(
-            &step_id("mask", &l.path),
-            &format!("mask {}", l.path),
-            Action::Link(l.clone()),
-            Some((AssetType::Link, &l.path)),
-            Some(Snapshot::absent(&l.path)),
+            "daemon-reload-2",
+            "systemctl daemon-reload",
+            Action::DaemonReload,
+            None,
+            None,
+        ));
+        steps.push(step(
+            "stop-apache",
+            "stop httpd",
+            Action::StopApache,
+            None,
+            None,
+        ));
+        steps.push(step(
+            "ports-free",
+            "ports 443/80 released",
+            Action::PortsFree,
+            None,
+            None,
+        ));
+    } else {
+        let Some(rec) = &coexist_record else {
+            return Err("the coexistence record is missing".into());
+        };
+        let ph = deploy::NAGIOS_APACHE_PLACEHOLDER.as_bytes().to_vec();
+        steps.push(step(
+            "apache-conf-replace",
+            "replace the stock Apache Nagios configuration with Nagiwrap's placeholder",
+            Action::ReplaceNagiosConf {
+                expected: rec.original.clone(),
+                placeholder: ph,
+                mode: 0o644,
+            },
+            None,
+            Some(rec.original.clone()),
+        ));
+        steps.push(step(
+            "apache-config-test",
+            "httpd -t with the Nagios publication disabled",
+            Action::ConfigTest,
+            None,
+            None,
+        ));
+        steps.push(step(
+            "apache-reload",
+            "systemctl reload httpd (graceful, no stop)",
+            Action::ReloadApache,
+            None,
+            None,
+        ));
+        steps.push(step(
+            "apache-legacy-disabled",
+            "the old Apache Nagios publication route is disabled and Apache kept running",
+            Action::VerifyLegacyDisabled,
+            None,
+            None,
         ));
     }
-    steps.push(step(
-        "daemon-reload-2",
-        "systemctl daemon-reload",
-        Action::DaemonReload,
-        None,
-        None,
-    ));
-    steps.push(step(
-        "stop-apache",
-        "stop httpd",
-        Action::StopApache,
-        None,
-        None,
-    ));
-    steps.push(step(
-        "ports-free",
-        "ports 443/80 released",
-        Action::PortsFree,
-        None,
-        None,
-    ));
     for l in links.iter().filter(|l| !deploy::is_mask(l)) {
         let before = observe(host, &l.path);
         match &before {
@@ -2636,7 +3011,7 @@ fn plan_apply(
         None,
         None,
     ));
-    Ok((steps, fresh.then_some(seed), us))
+    Ok((steps, fresh.then_some(seed), us, Some(mode), coexist_record))
 }
 
 /// The rollback steps (also the first part of an uninstall from applied
@@ -2654,7 +3029,7 @@ fn plan_refresh_links(
     // the links: those the record proves are kept (their evidence carried
     // over); a missing mask is made; anything else stops the refresh
     let mut made_mask = false;
-    for link in deploy::links() {
+    for link in deploy::links_for(l.mode) {
         let (got, id) = observe_link(host, &link.path);
         match got {
             Observed::Unknown => return Err(format!("{} cannot be confirmed", link.path)),
@@ -2734,24 +3109,59 @@ fn plan_refresh(
     binary: &[u8],
 ) -> Result<ApplyPlan, String> {
     let us = units(host).ok_or("the systemd unit states cannot be confirmed")?;
-    for n in deploy::MASKED_UNITS {
-        match unit(&us, n) {
-            None => return Err(format!("{n} cannot be confirmed")),
-            Some(u) if transient(u) || u.active_state == "active" => {
-                return Err(format!(
-                    "{n} is {} (Apache runs although Nagiwrap is introduced); Nagiwrap does not stop it in an apply: stop it, then run `nagiwrap apply` again",
-                    u.active_state
-                ))
+    if l.mode == Mode::Dedicated {
+        for n in deploy::MASKED_UNITS {
+            match unit(&us, n) {
+                None => return Err(format!("{n} cannot be confirmed")),
+                Some(u) if transient(u) || u.active_state == "active" => {
+                    return Err(format!(
+                        "{n} is {} (Apache runs although Nagiwrap is introduced); Nagiwrap does not stop it in an apply: stop it, then run `nagiwrap apply` again",
+                        u.active_state
+                    ))
+                }
+                Some(_) => {}
             }
-            Some(_) => {}
         }
-    }
-    let inst = apache_instances(host)?;
-    if !inst.is_empty() {
-        return Err(format!(
-            "an instance of Apache's template service exists ({}); Nagiwrap leaves it as it is: remove it, then run `nagiwrap apply` again",
-            inst.join(", ")
-        ));
+        let inst = apache_instances(host)?;
+        if !inst.is_empty() {
+            return Err(format!(
+                "an instance of Apache's template service exists ({}); Nagiwrap leaves it as it is: remove it, then run `nagiwrap apply` again",
+                inst.join(", ")
+            ));
+        }
+    } else {
+        let rec = l
+            .coexist
+            .as_ref()
+            .ok_or("the coexistence record is missing")?;
+        match observe(host, deploy::NAGIOS_APACHE_CONF) {
+            Observed::Present(s)
+                if snap_matches(&rec.placeholder, &Observed::Present(s.clone())) == Some(true) => {}
+            Observed::Unknown => return Err("the Apache Nagios configuration cannot be confirmed".into()),
+            _ => {
+                return Err(
+                    "the Apache Nagios configuration is not the placeholder recorded by Nagiwrap; apply does not repair it: check `nagiwrap status`, then run rollback or uninstall"
+                        .into(),
+                )
+            }
+        }
+        apachecfg::reload_ready(host)
+            .map_err(|e| format!("{e}; coexistence refresh leaves Apache as it is"))?;
+        let cf = apachecfg::inspect_applied(
+            host,
+            apachecfg::AppliedExpectation {
+                placeholder_sha256: rec.placeholder.sha256.as_deref().unwrap_or(""),
+                placeholder_mode: rec.placeholder.mode.unwrap_or(0o644) & 0o7777,
+                original_sha256: rec.original.sha256.as_deref().unwrap_or(""),
+                original_mode: rec.original.mode.unwrap_or(0o644) & 0o7777,
+            },
+        );
+        if cf.status != apachecfg::CoexistStatus::Ready {
+            return Err(format!(
+                "the Apache coexistence configuration no longer passes its checks ({}): apply does not repair it; check `nagiwrap status` and scan the reasons before rollback/uninstall",
+                cf.reasons.join("; ")
+            ));
+        }
     }
     assets_as_recorded(host, l, false)?;
     if l.managed.iter().any(|a| a.state == AssetState::Unconfirmed) {
@@ -2894,7 +3304,7 @@ fn plan_refresh(
         // is for rollback or uninstall
         let c = reconcile(host, l);
         return match c.status {
-            ReconcileStatus::Match => Ok((Vec::new(), None, us)),
+            ReconcileStatus::Match => Ok((Vec::new(), None, us, None, None)),
             _ => Err(format!(
                 "the ledger and reality diverge in a way apply does not repair ({}); nothing was changed: see `nagiwrap status`, then run `nagiwrap rollback` or `nagiwrap uninstall`",
                 c.reasons.join("; ")
@@ -3055,7 +3465,7 @@ fn plan_refresh(
             None,
         ));
     }
-    Ok((out, None, us))
+    Ok((out, None, us, None, None))
 }
 
 /// Phase 4-3-R2 (P43R1-B01): the steps of a refresh that put this version's
@@ -3076,16 +3486,21 @@ fn plan_update(
     variant: Variant,
     needed: &mut Vec<String>,
 ) -> Result<(Vec<PlannedStep>, bool), String> {
+    let mode = l.mode;
+    let spec = l.coexist.as_ref().map(|c| c.spec);
     let desired = Desired {
         web_conf: None,
         binary: Some(binary.to_vec()),
         variant,
+        mode,
+        spec,
+        apache_backup: None,
     };
     let mut out = Vec::new();
     let mut units_changed = false;
-    for item in deploy::path_items() {
+    for item in deploy::path_items_for(l.mode) {
         let content = match item.content {
-            Some(c @ (Content::Binary | Content::Unit(_))) => c,
+            Some(c @ (Content::Binary | Content::Unit(_) | Content::WebSocket)) => c,
             _ => continue,
         };
         let applies = item.only.is_empty() || item.only.contains(&variant);
@@ -3121,6 +3536,7 @@ fn plan_update(
         let want_sha = sha_hex(&want);
         let label = match content {
             Content::Binary => "binary".to_string(),
+            Content::WebSocket => "nagiwrap-web.socket".to_string(),
             _ => item
                 .path
                 .rsplit('/')
@@ -3153,7 +3569,7 @@ fn plan_update(
                     ino: ev.1,
                 });
                 out.push(st);
-                units_changed |= matches!(content, Content::Unit(_));
+                units_changed |= matches!(content, Content::Unit(_) | Content::WebSocket);
                 continue;
             }
             if temp_id == Some(ev) {
@@ -3223,7 +3639,7 @@ fn plan_update(
             Some((item.asset_type, item.path)),
             Some(expected),
         ));
-        units_changed |= matches!(content, Content::Unit(_));
+        units_changed |= matches!(content, Content::Unit(_) | Content::WebSocket);
     }
     Ok((out, units_changed))
 }
@@ -3239,7 +3655,7 @@ fn assets_as_recorded(host: &dyn Host, l: &Ledger, removing: bool) -> Result<(),
     // assets, so it needs them all). A restoration may start under drift (`start_decision`),
     // so a changed asset stops it here, before any change; a stopped or
     // unmasked unit, a removed link are what a restoration repairs anyway.
-    let mut items: Vec<(AssetType, String)> = deploy::path_items()
+    let mut items: Vec<(AssetType, String)> = deploy::path_items_for(l.mode)
         .iter()
         .map(|p| (p.asset_type, p.path.to_string()))
         .collect();
@@ -3312,6 +3728,9 @@ fn plan_restore(
     removing: bool,
     steps: &mut Vec<PlannedStep>,
 ) -> Result<(), String> {
+    if l.mode == Mode::Coexist {
+        return plan_restore_coexist(host, sys, l, us, removing, steps);
+    }
     assets_as_recorded(host, l, removing)?;
     // only the Apache units that were active before the introduction
     let was_active: Vec<&'static str> = deploy::MASKED_UNITS
@@ -3470,7 +3889,7 @@ fn plan_restore(
     // apply may have made before its evidence was persisted — refuses the
     // whole restoration before anything changes: nothing is stopped,
     // unmasked or started around it.
-    for link in deploy::links() {
+    for link in deploy::links_for(l.mode) {
         let (got, id) = observe_link(host, &link.path);
         match got {
             Observed::Absent => {}
@@ -3570,6 +3989,332 @@ fn plan_restore(
     Ok(())
 }
 
+/// Phase 1 coexistence restoration: stop Nagiwrap, restore only the stock
+/// Apache Nagios configuration from Nagiwrap's backup, gracefully reload
+/// the running Apache and verify the old route answers as before. Apache
+/// is never stopped, restarted, masked or unmasked.
+fn plan_restore_coexist(
+    host: &dyn Host,
+    sys: &dyn Sys,
+    l: &Ledger,
+    us: &[UnitSnap],
+    removing: bool,
+    steps: &mut Vec<PlannedStep>,
+) -> Result<(), String> {
+    assets_as_recorded(host, l, removing)?;
+    let rec = l
+        .coexist
+        .as_ref()
+        .ok_or("the coexistence record is missing")?;
+    apachecfg::reload_ready(host).map_err(|e| {
+        format!(
+            "{e}; coexistence rollback/uninstall leaves the running Apache untouched and changes nothing"
+        )
+    })?;
+    let target = observe_id(host, deploy::NAGIOS_APACHE_CONF);
+    let need_restore = match &target.0 {
+        Observed::Present(s)
+            if snap_matches(&rec.placeholder, &Observed::Present(s.clone())) == Some(true) =>
+        {
+            true
+        }
+        Observed::Present(s)
+            if snap_matches(&rec.original, &Observed::Present(s.clone())) == Some(true) =>
+        {
+            false
+        }
+        Observed::Unknown => return Err("the Apache Nagios configuration cannot be confirmed".into()),
+        _ => {
+            return Err(
+                "the Apache Nagios configuration is neither Nagiwrap's placeholder nor the recorded original; changed by somebody else, nothing was changed"
+                    .into(),
+            )
+        }
+    };
+    let (backup_bytes, restore_mode) = if need_restore {
+        let stock = apachecfg::signed_nagios_file(host).map_err(|e| {
+            format!(
+                "the installed nagios package cannot be verified ({e}); refusing to restore the old Apache Nagios configuration"
+            )
+        })?;
+        let stock_mode = stock.mode & 0o7777;
+        let orig_sha = rec.original.sha256.clone().unwrap_or_default();
+        let orig_mode = rec.original.mode.unwrap_or(0) & 0o7777;
+        if orig_sha == stock.digest && orig_mode == stock_mode {
+            let bytes = read_backup_original(host, rec)?;
+            (Some(bytes), rec.original.mode.unwrap_or(0o644) & 0o7777)
+        } else {
+            // A package update changed the stock nagios.conf after the
+            // introduction: never put the old configuration back. Only a
+            // verifiable `.rpmnew` holding the current signed stock digest
+            // is accepted; otherwise refuse.
+            let rpmnew = format!("{}.rpmnew", deploy::NAGIOS_APACHE_CONF);
+            let (entry, text) = match (
+                host.observe_entry(&rpmnew, 1024 * 1024),
+                host.read_text_diag(&rpmnew, 1024 * 1024),
+            ) {
+                (Ok(Some(e)), Ok((t, crate::host::PathTrust::Verified))) => (e, t),
+                _ => {
+                    return Err(
+                        "the installed nagios package's stock Apache Nagios configuration differs from the recorded original and no readable .rpmnew was found; refusing to restore an old configuration"
+                            .into(),
+                    )
+                }
+            };
+            if entry.meta.kind != Kind::File
+                || entry.meta.uid != 0
+                || entry.meta.gid != 0
+                || entry.meta.mode & 0o022 != 0
+                || entry.nlink != 1
+                || host.access_acl(&rpmnew) != Ok(false)
+                || sha_hex(text.as_bytes()) != stock.digest
+            {
+                return Err(
+                    "the .rpmnew of the Apache Nagios configuration is not the current signed stock configuration; refusing to restore it"
+                        .into(),
+                );
+            }
+            (Some(text.into_bytes()), stock_mode)
+        }
+    } else {
+        (None, rec.original.mode.unwrap_or(0o644) & 0o7777)
+    };
+    let ours = |n: &str| {
+        let path = format!("{}/{}", deploy::UNIT_DIR, n.replace("@*", "@"));
+        l.managed
+            .iter()
+            .any(|a| a.target == path && a.state == AssetState::Managed)
+    };
+    let loaded: Vec<&'static str> = deploy::STOP_ORDER
+        .iter()
+        .copied()
+        .filter(|n| {
+            ours(n) && (n.contains('*') || unit(us, n).is_some_and(|u| u.load_state != "not-found"))
+        })
+        .collect();
+    steps.push(step(
+        "stop-nagiwrap",
+        "stop the Nagiwrap units",
+        Action::StopNagiwrap(loaded),
+        None,
+        None,
+    ));
+    steps.push(step(
+        "ports-released",
+        "Nagiwrap released its configured ports",
+        Action::PortsReleased,
+        None,
+        None,
+    ));
+    // A proven temporary file left by an interrupted replacement or
+    // restoration is removed only when its inode is the ledger's evidence
+    // and its bytes are one of the known states.
+    let temp_path = format!(
+        "{}{}",
+        deploy::NAGIOS_APACHE_CONF,
+        ledger::UPDATE_TEMP_SUFFIX
+    );
+    let (tgot, tid) = observe_id(host, &temp_path);
+    if let (Observed::Present(_), Some(id)) = (&tgot, tid) {
+        let proven = l.steps.iter().any(|s| {
+            (s.id.starts_with("apache-conf-") || s.id == "apache-config-test")
+                && matches!(s.proof, Some(ledger::Proof::Inode { dev, ino }) if (dev, ino) == id)
+        });
+        if !proven {
+            return Err(format!(
+                "{temp_path} exists and is not proven to be Nagiwrap's temporary file; left in place, nothing was changed"
+            ));
+        }
+        steps.push(step(
+            "apache-conf-temp-cleanup",
+            "remove the proven temporary Apache configuration file",
+            Action::RemoveNagiosTemp {
+                path: "/etc/httpd/conf.d/nagios.conf.nagiwrap-new",
+                proof: id,
+                original_sha: rec.original.sha256.clone().unwrap_or_default(),
+            },
+            None,
+            None,
+        ));
+    } else if matches!(tgot, Observed::Unknown) {
+        return Err(format!("{temp_path} cannot be confirmed"));
+    } else if matches!(tgot, Observed::Present(_)) {
+        return Err(format!(
+            "{temp_path} exists and its identity cannot be confirmed; left in place, nothing was changed"
+        ));
+    }
+    let el7_mounts: Vec<&'static str> = deploy::el7_mount_stop_order()
+        .into_iter()
+        .filter(|n| ours(n))
+        .collect();
+    if !el7_mounts.is_empty() || managed(Some(l), AssetType::Directory, deploy::EL7_ROOT).is_some()
+    {
+        if !el7_mounts.is_empty() {
+            sys.el7_own_mounts().map_err(|e| {
+                format!(
+                    "{e}: remove that mount (it is not Nagiwrap's), then run the operation again"
+                )
+            })?;
+            steps.push(step(
+                "stop-view-root",
+                "stop the mount units of the EL7 view root",
+                Action::StopViewRoot(el7_mounts),
+                None,
+                None,
+            ));
+        }
+        steps.push(step(
+            "view-root-unmounted",
+            "nothing is mounted below the EL7 view root",
+            Action::ViewRootUnmounted,
+            None,
+            None,
+        ));
+    }
+    let d = deploy::NAGIOS_CONF_DIR;
+    if let Some(base) = l.baseline.assets.iter().find(|a| a.path == d && a.exists) {
+        let (bu, bg, bm) = (base.uid, base.gid, base.mode.unwrap_or(0));
+        let set = crate::el7::hardened_mode(bm);
+        match observe(host, d) {
+            Observed::Present(s)
+                if s.kind.as_deref() == Some("directory") && s.uid == bu && s.gid == bg && s.mode == Some(bm) => {}
+            Observed::Present(s)
+                if set != bm
+                    && s.kind.as_deref() == Some("directory")
+                    && s.uid == bu
+                    && s.gid == bg
+                    && s.mode == Some(set)
+                    && sys.conf_restorable(d, bu.unwrap_or(0), bg.unwrap_or(0), set, bm) =>
+            {
+                steps.push(step(
+                    "conf-mode-restore",
+                    &format!("{d}: its mode before the introduction ({set:04o} -> {bm:04o})"),
+                    Action::ConfMode {
+                        uid: bu.unwrap_or(0),
+                        gid: bg.unwrap_or(0),
+                        from: set,
+                        to: bm,
+                        restore: true,
+                    },
+                    None,
+                    None,
+                ));
+            }
+            Observed::Unknown => return Err(format!("{d} cannot be confirmed")),
+            _ => steps.push(step(
+                "conf-mode-kept",
+                &format!(
+                    "{d}: changed by somebody else since the introduction; its mode is left as it is (before the introduction: {bm:04o})"
+                ),
+                Action::Note,
+                None,
+                None,
+            )),
+        }
+    } else if let Some(st) = mode_restore_step(host, l, d, false)? {
+        steps.push(st);
+    }
+    for p in crate::el7::rpm_cgi_paths() {
+        let file = p != crate::el7::CGI_SRC_DIR;
+        if let Some(st) = mode_restore_step(host, l, &p, file)? {
+            steps.push(st);
+        }
+    }
+    if let Some(st) = mode_restore_step(host, l, crate::el7::CGI_CFG, true)? {
+        steps.push(st);
+    }
+    for link in deploy::links_for(Mode::Coexist) {
+        let (got, id) = observe_link(host, &link.path);
+        match got {
+            Observed::Absent => {}
+            Observed::Unknown => return Err(format!("{} cannot be confirmed", link.path)),
+            Observed::Present(s) => {
+                let proof = match ledger::link_evidence(l, &link.path) {
+                    ledger::LinkEvidence::Proven(p @ ledger::Proof::Link { dev, ino, ctime_ns })
+                        if s.kind.as_deref() == Some("symlink")
+                            && s.uid == Some(0)
+                            && s.link_target.as_deref() == Some(link.target.as_str())
+                            && id == Some((dev, ino, ctime_ns)) =>
+                    {
+                        p
+                    }
+                    ledger::LinkEvidence::Proven(_) => {
+                        return Err(format!(
+                            "{} is no longer the link Nagiwrap made (it was replaced); left in place. Nothing was changed",
+                            link.path
+                        ))
+                    }
+                    _ => {
+                        return Err(format!(
+                            "{} is not the link Nagiwrap made (or its evidence is unavailable); left in place. Nothing was changed",
+                            link.path
+                        ))
+                    }
+                };
+                let mut st = step(
+                    &step_id("unlink", &link.path),
+                    &format!("remove {}", link.path),
+                    Action::Unlink(link.clone()),
+                    Some((AssetType::Link, &link.path)),
+                    Some(s),
+                );
+                st.rec.proof = Some(proof);
+                steps.push(st);
+            }
+        }
+    }
+    steps.push(step(
+        "daemon-reload-r",
+        "systemctl daemon-reload",
+        Action::DaemonReload,
+        None,
+        None,
+    ));
+    if let Some(original) = backup_bytes {
+        steps.push(step(
+            "apache-conf-restore",
+            "restore the stock Apache Nagios configuration from the recorded original or the verified newer .rpmnew",
+            Action::RestoreNagiosConf {
+                expected: rec.placeholder.clone(),
+                original,
+                mode: restore_mode,
+            },
+            None,
+            Some(rec.placeholder.clone()),
+        ));
+    } else {
+        steps.push(step(
+            "apache-conf-already-restored",
+            "the original stock Apache Nagios configuration is already in place",
+            Action::Note,
+            None,
+            None,
+        ));
+    }
+    steps.push(step(
+        "apache-config-test",
+        "httpd -t",
+        Action::ConfigTest,
+        None,
+        None,
+    ));
+    steps.push(step(
+        "apache-reload",
+        "systemctl reload httpd (graceful, no stop)",
+        Action::ReloadApache,
+        None,
+        None,
+    ));
+    steps.push(step(
+        "auth-restored",
+        "the authentication boundary answers as before",
+        Action::AuthRestored,
+        None,
+        None,
+    ));
+    Ok(())
+}
+
 /// `httpd -t` passes.
 fn config_test(sys: &dyn Sys) -> Result<(), String> {
     match sys.admin(&Admin::HttpdConfigTest) {
@@ -3579,6 +4324,125 @@ fn config_test(sys: &dyn Sys) -> Result<(), String> {
             o.code
         )),
         Err(e) => Err(format!("`httpd -t` could not run: {e}")),
+    }
+}
+
+/// Read Nagiwrap's recorded backup of the original stock `nagios.conf`
+/// and confirm its identity and SHA-256 against the ledger record.
+fn read_backup_original(host: &dyn Host, rec: &ledger::CoexistRecord) -> Result<Vec<u8>, String> {
+    let (got, _) = observe_id(host, deploy::APACHE_CONF_BACKUP);
+    match &got {
+        Observed::Present(s)
+            if snap_matches(&rec.backup, &Observed::Present(s.clone())) == Some(true) => {}
+        Observed::Unknown => {
+            return Err("the Apache Nagios configuration backup cannot be confirmed".into())
+        }
+        _ => return Err("the Apache Nagios configuration backup is not as recorded".into()),
+    }
+    let (text, trust) = host
+        .read_text_diag(deploy::APACHE_CONF_BACKUP, 1024 * 1024)
+        .map_err(|e| {
+            format!(
+                "the Apache Nagios configuration backup cannot be read: {}",
+                e.code()
+            )
+        })?;
+    if trust != crate::host::PathTrust::Verified
+        || rec.original.sha256.as_deref() != Some(sha_hex(text.as_bytes()).as_str())
+    {
+        return Err("the Apache Nagios configuration backup is not the recorded original".into());
+    }
+    Ok(text.into_bytes())
+}
+
+/// Atomically replace `nagios.conf` with `bytes` (root:root, `mode`) after
+/// confirming the current object is exactly `expected` and its identity,
+/// creating the temporary file in the same directory, confirming the
+/// SELinux type the directory's default gives it (when SELinux enforces),
+/// and verifying the result. Never changes any other Apache file.
+#[allow(clippy::too_many_arguments)]
+fn swap_nagios_conf(
+    host: &dyn Host,
+    sys: &dyn Sys,
+    txn: &mut ledger::Txn<'_>,
+    step_id: &str,
+    expected: &Snapshot,
+    bytes: &[u8],
+    mode: u32,
+    now: i64,
+) -> Result<(), String> {
+    let (got, old_id) = observe_id(host, deploy::NAGIOS_APACHE_CONF);
+    let old_id = match (got, old_id) {
+        (Observed::Present(s), Some(id))
+            if snap_matches(expected, &Observed::Present(s.clone())) == Some(true) =>
+        {
+            id
+        }
+        (Observed::Unknown, _) => {
+            return Err("the Apache Nagios configuration cannot be confirmed".into())
+        }
+        _ => {
+            return Err(
+                "the Apache Nagios configuration is not the recorded state; left unchanged".into(),
+            )
+        }
+    };
+    if host.access_acl(deploy::NAGIOS_APACHE_CONF) != Ok(false) {
+        return Err("the Apache Nagios configuration ACL cannot be confirmed".into());
+    }
+    let dir = deploy::NAGIOS_APACHE_CONF
+        .rsplit_once('/')
+        .map(|(d, _)| d)
+        .ok_or("the Apache Nagios configuration directory is unknown")?;
+    let dir_label = sys.selinux_context_type(dir)?;
+    let temp = format!(
+        "{}{}",
+        deploy::NAGIOS_APACHE_CONF,
+        ledger::UPDATE_TEMP_SUFFIX
+    );
+    match observe(host, &temp) {
+        Observed::Absent => {}
+        _ => {
+            return Err(format!(
+                "{temp} already exists or cannot be confirmed; left in place"
+            ))
+        }
+    }
+    let id = sys.new_file(&temp)?;
+    txn.step_proof(step_id, id.0, id.1, now)
+        .map_err(|e| e.detail().to_string())?;
+    sys.finish_file(&temp, id, bytes, 0, 0, mode)?;
+    match observe(host, &temp) {
+        Observed::Present(s)
+            if s.kind.as_deref() == Some("file")
+                && s.uid == Some(0)
+                && s.gid == Some(0)
+                && s.mode == Some(mode)
+                && s.sha256.as_deref() == Some(sha_hex(bytes).as_str()) => {}
+        _ => return Err(format!("{temp}: the written file does not verify")),
+    }
+    if let Some(want) = dir_label {
+        let got = sys.selinux_context_type(&temp)?.ok_or_else(|| {
+            format!("{temp}: the SELinux label cannot be confirmed; not replacing Apache's configuration")
+        })?;
+        if got != want {
+            return Err(format!(
+                "{temp}: the SELinux type ({got}) does not follow the directory's default ({want}); not replacing Apache's configuration"
+            ));
+        }
+    }
+    sys.replace_file(&temp, id, deploy::NAGIOS_APACHE_CONF, old_id)?;
+    match observe(host, deploy::NAGIOS_APACHE_CONF) {
+        Observed::Present(s)
+            if s.kind.as_deref() == Some("file")
+                && s.uid == Some(0)
+                && s.gid == Some(0)
+                && s.mode == Some(mode)
+                && s.sha256.as_deref() == Some(sha_hex(bytes).as_str()) =>
+        {
+            Ok(())
+        }
+        _ => Err("the replaced Apache Nagios configuration does not verify".into()),
     }
 }
 
@@ -3864,7 +4728,7 @@ fn plan_remove(
     plan_inner_assets(host, sys, l)?;
     let mut tls_cleared = false;
     let mut items: Vec<(AssetType, String)> = Vec::new();
-    for p in deploy::path_items().iter().rev() {
+    for p in deploy::path_items_for(l.mode).iter().rev() {
         items.push((p.asset_type, p.path.to_string()));
     }
     for d in deploy::WANTS_DIRS {
@@ -4046,7 +4910,7 @@ pub fn run(env: &Env<'_>, op: Op, inputs: Option<&ApplyInputs>) -> Report {
     let mut precondition_refusals: Option<Vec<(String, String)>> = None;
     let mut final_inputs: Option<ApplyInputs> = None;
     let mut plan = |old: Option<&Ledger>| -> Result<Planned, String> {
-        let (steps, seed, us) = match op {
+        let (steps, seed, us, mode, coexist) = match op {
             // Phase 4-3-R1 (P43-A01): an apply in the applied state, or the
             // one that resumes a refresh, is a refresh: its own plan (the
             // introduction's preconditions are those of a host Nagiwrap
@@ -4109,7 +4973,7 @@ pub fn run(env: &Env<'_>, op: Op, inputs: Option<&ApplyInputs>) -> Report {
                         None,
                     ));
                 }
-                (steps, None, us)
+                (steps, None, us, None, None)
             }
         };
         actions = steps.iter().map(|s| s.action.clone()).collect();
@@ -4117,6 +4981,8 @@ pub fn run(env: &Env<'_>, op: Op, inputs: Option<&ApplyInputs>) -> Report {
             steps: steps.into_iter().map(|s| s.rec).collect(),
             units_before: us,
             seed,
+            mode,
+            coexist,
         })
     };
     let start = env.store.begin_planned(op, &live, (env.now)(), &mut plan);
@@ -4168,6 +5034,9 @@ pub fn run(env: &Env<'_>, op: Op, inputs: Option<&ApplyInputs>) -> Report {
                 | Action::Mkdir(..)
                 | Action::WantsDir(_)
                 | Action::WriteFile(..)
+                | Action::WriteFileRaw(..)
+                | Action::ReplaceNagiosConf { .. }
+                | Action::RestoreNagiosConf { .. }
                 | Action::Link(_)
                 | Action::ReplaceFile(..)
                 | Action::ConfModeLedger { restore: false, .. }
@@ -4287,13 +5156,13 @@ pub fn run(env: &Env<'_>, op: Op, inputs: Option<&ApplyInputs>) -> Report {
         // the web starts on demand and loads its TLS generation first:
         // a bounded wait for the probe to pass; a probe that never passes
         // is a publication mismatch (never a success)
-        let mut failures = publication_failures(env.host, env.sys);
+        let mut failures = publication_failures(env.host, env.sys, txn.ledger());
         for _ in 1..SETTLE_TRIES {
             if failures.is_empty() {
                 break;
             }
             env.sys.pause(SETTLE_STEP);
-            failures = publication_failures(env.host, env.sys);
+            failures = publication_failures(env.host, env.sys, txn.ledger());
         }
         // R1 (P42-EL7-B04): published is not enough — the CGI pages and the
         // helpers must be usable (a few tries: the helpers start on demand)
@@ -4436,6 +5305,8 @@ fn execute(
 ) -> Result<(), String> {
     let sys = env.sys;
     let host = env.host;
+    let run_mode = txn.ledger().mode;
+    let run_spec = txn.ledger().coexist.as_ref().map(|c| c.spec);
     match action {
         Action::GroupOf(n) => {
             // the private group `useradd -U` made: the user's primary
@@ -4528,12 +5399,18 @@ fn execute(
                     .ok_or("unit text missing")?
                     .as_bytes()
                     .to_vec(),
+                Content::WebSocket => deploy::web_socket_text(run_mode, run_spec)
+                    .ok_or("web socket text missing")?
+                    .into_bytes(),
                 Content::Binary => binary.ok_or("binary missing")?.to_vec(),
                 Content::Lock => lock_content().ok_or("no random source for the lock file")?,
                 Content::WebConf => {
                     let t = make_web_conf(host, inputs)?;
                     *web_conf = Some(t.clone());
                     t.into_bytes()
+                }
+                Content::ApacheConfBackup => {
+                    return Err("the Apache backup is written by its dedicated step".into())
                 }
             };
             // created empty at its final name (O_EXCL), its inode recorded,
@@ -4545,6 +5422,25 @@ fn execute(
             // the written object is exactly these bytes
             match observe(host, p) {
                 Observed::Present(s) if s.sha256.as_deref() == Some(sha_hex(&bytes).as_str()) => {
+                    Ok(())
+                }
+                _ => Err("the written file does not verify".into()),
+            }
+        }
+        Action::WriteFileRaw(p, bytes, owner, group, mode) => {
+            let a = accounts(host);
+            let uid = match owner {
+                Owner::Root => Some(0),
+                Owner::Account(n) => a.as_ref().and_then(|a| a.users.get(*n)).map(|u| u.uid),
+            }
+            .ok_or("the owning user cannot be confirmed")?;
+            let gid = gid_of(&a, *group).ok_or("the owning group cannot be confirmed")?;
+            let id = sys.new_file(p)?;
+            txn.step_proof(&rec.id, id.0, id.1, (env.now)())
+                .map_err(|e| e.detail().to_string())?;
+            sys.finish_file(p, id, bytes, uid, gid, *mode)?;
+            match observe(host, p) {
+                Observed::Present(s) if s.sha256.as_deref() == Some(sha_hex(bytes).as_str()) => {
                     Ok(())
                 }
                 _ => Err("the written file does not verify".into()),
@@ -4619,7 +5515,255 @@ fn execute(
                 ))
             }
         }
-        Action::ConfigTest => config_test(sys),
+        Action::ConfigTest => match config_test(sys) {
+            Ok(()) => Ok(()),
+            Err(e) => {
+                // The revert below records the temporary file's inode
+                // evidence on this step, which requires it to be started.
+                if let Err(err) = txn.step_started(&rec.id, (env.now)()) {
+                    return Err(format!(
+                        "{e}; the step evidence cannot be recorded: {}",
+                        err.detail()
+                    ));
+                }
+                if txn.ledger().mode != Mode::Coexist {
+                    return Err(e);
+                }
+                let Some(c) = txn.ledger().coexist.clone() else {
+                    return Err(e);
+                };
+                let (got, _) = observe_id(host, deploy::NAGIOS_APACHE_CONF);
+                let is_ph = matches!(
+                    &got,
+                    Observed::Present(s)
+                        if snap_matches(&c.placeholder, &Observed::Present(s.clone())) == Some(true)
+                );
+                let is_orig = matches!(
+                    &got,
+                    Observed::Present(s)
+                        if snap_matches(&c.original, &Observed::Present(s.clone())) == Some(true)
+                );
+                if is_ph {
+                    let bytes = match read_backup_original(host, &c) {
+                        Ok(b) => b,
+                        Err(re) => {
+                            return Err(format!(
+                                "{e}; the original Apache Nagios configuration could not be put back: {re}"
+                            ))
+                        }
+                    };
+                    let mode = c.original.mode.unwrap_or(0o644) & 0o7777;
+                    if let Err(re) = swap_nagios_conf(
+                        host,
+                        sys,
+                        txn,
+                        &rec.id,
+                        &c.placeholder,
+                        &bytes,
+                        mode,
+                        (env.now)(),
+                    ) {
+                        return Err(format!(
+                            "{e}; restoring the original Apache Nagios configuration also failed: {re}"
+                        ));
+                    }
+                    match observe_id(host, deploy::NAGIOS_APACHE_CONF) {
+                        (
+                            Observed::Present(s),
+                            _,
+                        ) if snap_matches(&c.original, &Observed::Present(s.clone())) == Some(true) => {
+                            Err(format!(
+                                "{e}; the original Apache Nagios configuration was put back before reload; Apache was not reloaded"
+                            ))
+                        }
+                        _ => Err(format!(
+                            "{e}; the original Apache Nagios configuration does not verify after restoration"
+                        )),
+                    }
+                } else if is_orig {
+                    let bytes = deploy::NAGIOS_APACHE_PLACEHOLDER.as_bytes();
+                    if let Err(re) = swap_nagios_conf(
+                        host,
+                        sys,
+                        txn,
+                        &rec.id,
+                        &c.original,
+                        bytes,
+                        0o644,
+                        (env.now)(),
+                    ) {
+                        return Err(format!(
+                            "{e}; putting Nagiwrap's placeholder back also failed: {re}"
+                        ));
+                    }
+                    match observe_id(host, deploy::NAGIOS_APACHE_CONF) {
+                        (
+                            Observed::Present(s),
+                            _,
+                        ) if snap_matches(&c.placeholder, &Observed::Present(s.clone())) == Some(true) => {
+                            Err(format!(
+                                "{e}; Nagiwrap's placeholder was put back; Apache was not reloaded"
+                            ))
+                        }
+                        _ => Err(format!(
+                            "{e}; Nagiwrap's placeholder does not verify after restoration"
+                        )),
+                    }
+                } else {
+                    Err(format!(
+                        "{e}; the Apache Nagios configuration is neither the placeholder nor the recorded original; left as it is"
+                    ))
+                }
+            }
+        },
+        Action::ReplaceNagiosConf {
+            expected,
+            placeholder,
+            mode,
+        } => swap_nagios_conf(
+            host,
+            sys,
+            txn,
+            &rec.id,
+            expected,
+            placeholder,
+            *mode,
+            (env.now)(),
+        ),
+        Action::RestoreNagiosConf {
+            expected,
+            original,
+            mode,
+        } => swap_nagios_conf(
+            host,
+            sys,
+            txn,
+            &rec.id,
+            expected,
+            original,
+            *mode,
+            (env.now)(),
+        ),
+        Action::RemoveNagiosTemp {
+            path,
+            proof,
+            original_sha,
+        } => {
+            let (got, id) = observe_id(host, path);
+            match got {
+                Observed::Absent => Ok(()),
+                Observed::Present(s) if id == Some(*proof) => {
+                    let ok_empty = s.sha256.as_deref() == Some(sha_hex(b"").as_str());
+                    let ok_ph = s.sha256.as_deref()
+                        == Some(sha_hex(deploy::NAGIOS_APACHE_PLACEHOLDER.as_bytes()).as_str());
+                    let ok_orig = s.sha256.as_deref() == Some(original_sha.as_str());
+                    if s.kind.as_deref() == Some("file")
+                        && s.uid == Some(0)
+                        && (ok_empty || ok_ph || ok_orig)
+                    {
+                        sys.remove(&s, Some(*proof))?;
+                        match observe(host, path) {
+                            Observed::Absent => Ok(()),
+                            _ => Err(format!("{path}: the temporary file is still present")),
+                        }
+                    } else {
+                        Err(format!("{path}: the temporary file changed; left in place"))
+                    }
+                }
+                Observed::Unknown => Err(format!("{path} cannot be confirmed")),
+                _ => Err(format!("{path} is not the recorded temporary file; left in place")),
+            }
+        }
+        Action::ReloadApache => {
+            let observe_apache = |host: &dyn Host| -> Result<(u32, Vec<ledger::ListenSnap>), String> {
+                let o = host
+                    .run(Cmd::HttpdCoexistState)
+                    .map_err(|_| "Apache state cannot be confirmed before reload".to_string())?;
+                if o.code != Some(0) {
+                    return Err("Apache state cannot be confirmed before reload".into());
+                }
+                let mut pid = 0u32;
+                let mut active = false;
+                for line in o.stdout.lines() {
+                    if let Some(v) = line.strip_prefix("MainPID=") {
+                        pid = v.trim().parse::<u32>().unwrap_or(0);
+                    } else if let Some(v) = line.strip_prefix("ActiveState=") {
+                        active = v.trim() == "active";
+                    }
+                }
+                if pid == 0 || !active {
+                    return Err("Apache is not active with a MainPID before reload".into());
+                }
+                let ls = listeners_on(host, &[80, 443])
+                    .ok_or("Apache listeners on 80/443 cannot be confirmed")?;
+                let snaps = listen_snaps(&ls)
+                    .ok_or("Apache listeners on 80/443 cannot be confirmed")?;
+                if snaps.is_empty() {
+                    return Err("Apache has no listener on 80/443".into());
+                }
+                Ok((pid, snaps))
+            };
+            let (pid_before, ls_before) = observe_apache(host)?;
+            cmd_ok(sys.admin(&Admin::HttpdReload), "reload httpd")?;
+            let mut last = String::new();
+            for i in 0..SETTLE_TRIES {
+                if i > 0 {
+                    sys.pause(SETTLE_STEP);
+                }
+                match apachecfg::reload_ready(host) {
+                    Ok(()) => {}
+                    Err(e) => {
+                        last = e;
+                        continue;
+                    }
+                }
+                let (pid_after, ls_after) = observe_apache(host)?;
+                if pid_after != pid_before {
+                    return Err(format!(
+                        "Apache's MainPID changed across the graceful reload ({pid_before} -> {pid_after}); it was restarted, not reloaded"
+                    ));
+                }
+                if ls_after != ls_before {
+                    return Err(format!(
+                        "Apache's listeners on 80/443 changed across the graceful reload (before: {}; after: {})",
+                        describe_listeners(&ls_before),
+                        describe_listeners(&ls_after)
+                    ));
+                }
+                return Ok(());
+            }
+            Err(format!("Apache did not remain reloadable: {last}"))
+        }
+        Action::VerifyLegacyDisabled => {
+            let Some(c) = &txn.ledger().coexist else {
+                return Err("the coexistence record is missing".into());
+            };
+            match observe(host, deploy::NAGIOS_APACHE_CONF) {
+                Observed::Present(s)
+                    if snap_matches(&c.placeholder, &Observed::Present(s.clone())) == Some(true) => {}
+                _ => return Err("the Apache Nagios configuration is not the recorded placeholder".into()),
+            }
+            let mut checked = 0usize;
+            for port in [80u16, 443u16] {
+                let fam = txn
+                    .ledger()
+                    .baseline
+                    .listeners
+                    .iter()
+                    .filter(|x| x.port == port)
+                    .filter_map(|x| probe_family(&x.addr))
+                    .min();
+                if let Some(v6) = fam {
+                    sys.legacy_route_disabled(port, port == 443, v6)
+                        .map_err(|e| format!("{e} (the Nagios Apache route is not confirmed disabled)"))?;
+                    checked += 1;
+                }
+            }
+            if checked == 0 {
+                return Err("no Apache listener was recorded for the old Nagios route".into());
+            }
+            Ok(())
+        }
         Action::AuthRestored => {
             // the listeners are those before, held by the same programs,
             // and the Nagios CGI answers as before without credentials
@@ -4676,7 +5820,7 @@ fn execute(
                 if i > 0 {
                     sys.pause(SETTLE_STEP);
                 }
-                match ports_are_nagiwrap(host) {
+                match ports_are_nagiwrap_for(host, txn.ledger()) {
                     Some(Ok(())) => return Ok(()),
                     Some(Err(e)) => last = e,
                     None => last = "listeners cannot be confirmed".into(),
@@ -4735,19 +5879,47 @@ fn execute(
             }
             Ok(())
         }
-        Action::PortsReleased => match listeners(host) {
-            Some(l) => {
-                if l.iter()
-                    .flat_map(|x| x.procs.iter())
-                    .any(|(n, p)| n == "nagiwrap" || (n == "systemd" && *p == 1))
-                {
-                    Err("Nagiwrap still listens on 443/80".into())
-                } else {
-                    Ok(())
+        Action::PortsReleased => {
+            if txn.ledger().mode == Mode::Coexist {
+                let spec = txn
+                    .ledger()
+                    .coexist
+                    .as_ref()
+                    .map(|c| c.spec)
+                    .ok_or("coexistence record missing")?;
+                let ports = [Some(spec.https_port), spec.http_port];
+                match host.run(Cmd::SsListen) {
+                    Ok(o) if o.code == Some(0) => match crate::parse::ss_listen_detail(&o.stdout) {
+                        Some(l) => {
+                            if let Some(x) = l.iter().find(|x| {
+                                ports.contains(&Some(x.port))
+                                    && x.procs.iter().any(|(n, _)| n == "nagiwrap")
+                            }) {
+                                Err(format!("Nagiwrap still listens on port {}", x.port))
+                            } else {
+                                Ok(())
+                            }
+                        }
+                        None => Err("listeners cannot be confirmed".into()),
+                    },
+                    _ => Err("listeners cannot be confirmed".into()),
+                }
+            } else {
+                match listeners(host) {
+                    Some(l) => {
+                        if l.iter()
+                            .flat_map(|x| x.procs.iter())
+                            .any(|(n, p)| n == "nagiwrap" || (n == "systemd" && *p == 1))
+                        {
+                            Err("Nagiwrap still listens on 443/80".into())
+                        } else {
+                            Ok(())
+                        }
+                    }
+                    None => Err("listeners cannot be confirmed".into()),
                 }
             }
-            None => Err("listeners cannot be confirmed".into()),
-        },
+        }
         Action::Unlink(l) => {
             // only the very link the record proves Nagiwrap made
             // (P42-R1-B01; the plan carried its evidence over)
@@ -4949,8 +6121,12 @@ fn execute(
                     .ok_or("unit text missing")?
                     .as_bytes()
                     .to_vec(),
+                Content::WebSocket => deploy::web_socket_text(run_mode, run_spec)
+                    .ok_or("web socket text missing")?
+                    .into_bytes(),
+                Content::WebConf => make_web_conf(host, inputs)?.into_bytes(),
                 Content::Binary => binary.ok_or("binary missing")?.to_vec(),
-                _ => return Err("only the binary and unit files are replaced".into()),
+                _ => return Err("only the binary, unit, socket and web config files are replaced".into()),
             };
             // the object the register holds (the plan checked it is as
             // recorded; checked again right before the rename)
@@ -5134,7 +6310,9 @@ fn make_web_conf(host: &dyn Host, inputs: Option<&ApplyInputs>) -> Result<String
         .get("nagiwrap-auth")
         .ok_or("nagiwrap-auth is missing")?;
     let v = i.variant.ok_or("the OS variant is not known")?;
-    let text = deploy::web_conf(
+    let text = deploy::web_conf_for(
+        i.mode,
+        i.coexist,
         &i.server_names,
         web.uid,
         wg.gid,
