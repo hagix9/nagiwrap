@@ -10,7 +10,7 @@ Nagiwrap 0.2.0 の正式公開版です。Apache を他のアプリのために�
 - **Nagios の旧 Apache 公開経路の限定的な無効化**: 標準 `/etc/httpd/conf.d/nagios.conf` をプレースホルダへ置き換えることで、旧 `/nagios/` と CGI 経路を HTTP / HTTPS の両方で拒否します（403 / 404）。信頼できない設定、未知の directive、条件・マクロ、追加の Listen、`.htaccess` 上書き、Nagios への別経路、複数 instance、reload できない Apache など、未対応・曖昧な構成は変更前に理由を付けて安全側に拒否します。
 - **共存モードの rollback / uninstall**: 台帳に記録したモードで動作します。共存モードの rollback / uninstall は Apache を停止せず、プレースホルダを元の `nagios.conf` に復元して graceful reload します。RPM の更新は取り消しません。
 - **v0.1.1 からの安全な移行**: v0.1.1 の専用モード（台帳 schema 6）をそのまま読み取れます。移行手順は、v0.1.1 専用モードの rollback で Apache を復元 → 必要なら他アプリ用の Apache 設定を有効化 → `nagiwrap apply --mode coexist --https-port PORT` を実行、です。適用中のモード変更は拒否され、移行後の台帳は schema 7 になり、既存の TLS ストア・証明書・4 管理アカウント（UID / GID）を継承します。`uninstall` は TLS ストアを削除するため移行手順には使いません。
-- **RPM 更新への耐性**: 共存中に `nagios` / `httpd` / PHP の RPM 更新が行われても、`%config(noreplace)` によりプレースホルダを維持し、新しい標準設定を `.rpmnew` に置きます。Nagiwrap は `.rpmnew` を書き換えません。更新後に rollback する場合、記録した元設定が現在の署名済み RPM の標準 digest と一致しないときは、検証できる `.rpmnew` が現在の signed digest と一致する場合だけそれを復元し、得られなければ古い設定を公開せず拒否します。`status` / `scan` はプレースホルダの消失・変更、別経路の復活、`.rpmnew` を検出して通知します。
+- **RPM 再インストールと `.rpmnew` の扱い（検証範囲）**: 実装上の設計では、共存中の RPM 更新で `/etc/httpd/conf.d/nagios.conf` は `%config(noreplace)` によりプレースホルダが維持され、新しい標準設定は `.rpmnew` に置かれます。Nagiwrap は `.rpmnew` を書き換えません。記録した元設定が現在の署名済み RPM の標準 digest と一致しない場合の rollback は、検証できる `.rpmnew` が現在の signed digest と一致するときだけ復元し、得られなければ古い設定を公開せず拒否します。`status` / `scan` はプレースホルダの消失・変更、別経路の復活、`.rpmnew` を検出して通知します。実機で確認済みなのは、4 OS での同一バージョン RPM 再インストール、その試験条件内でのプレースホルダ維持、合成 `.rpmnew` の検出、検証済み `.rpmnew` を使う rollback です。実バージョンが上がる RPM 更新は NOT VERIFIED であり、上記の設計を実バージョン上昇更新で確認したものではありません。
 - **製品バージョンとスナップショット自己点検値**: 製品バージョンを 0.2.0 に更新し、同梱の脆弱性・対処スナップショットの自己点検バージョンを 0.2.0、`Cargo.lock` のハッシュを 0.2.0 の lockfile に合わせました。スナップショットの基準日（2026-12-06）、15 CVE / 128 レコード、第三者依存クレートの構成は 0.1.1 から変更していません。
 
 ## 維持する機能
@@ -25,8 +25,8 @@ Nagiwrap 0.2.0 の正式公開版です。Apache を他のアプリのために�
 ## 制約・未検証事項
 
 - **任意の Apache 設定には対応しません。** 対応範囲は信頼できる設定、80 / 443 の Apache、標準 `/etc/httpd/conf.d/nagios.conf`、`.htaccess` 上書きなし等に限定します。未対応・曖昧な構成は安全側に拒否します。
-- **Apache / PHP サーバー全体を保護する製品ではありません。** 共存中は Apache / PHP が他アプリのために稼働し続けるため、サーバー全体の Apache / PHP の脆弱性は「未対策」として表示し、保護済みとは表示しません。
-- **実バージョンが上がる RPM 更新は NOT VERIFIED** です。本受入環境の正規リポジトリには更新候補が無く、4 OS での RPM 再インストール、合成 `.rpmnew` の検出、検証済み `.rpmnew` を使う rollback の試験までは確認しています。再インストールの成功を実バージョン上昇更新の成功として扱いません。
+- **Apache / PHP サーバー全体を保護する製品ではありません。** 専用モードは Apache / PHP を Nagios の公開経路から外すことによる対策で、Apache / PHP パッケージ自体の脆弱性を修正するものではありません。共存中は Apache / PHP が他アプリのために稼働し続けるため、サーバー全体の Apache / PHP の脆弱性は `status` / `scan` で「未対策」として表示し、保護済みとは表示しません。`assess` は保護状態を診断ファイルに含めないため、パッケージが `affected` の Apache / PHP 関連 CVE の対策軸を「判定不能」として表示します（詳細は [docs/SECURITY.md](docs/SECURITY.md)）。
+- **実バージョンが上がる RPM 更新は NOT VERIFIED** です。本受入環境の正規リポジトリには更新候補が無く、実バージョンが上がる RPM 更新は実施できていません。実機で確認済みなのは、4 OS での同一バージョン RPM 再インストール、その試験条件内でのプレースホルダ維持、合成 `.rpmnew` の検出、検証済み `.rpmnew` を使う rollback です。再インストールの成功を実バージョン上昇更新の成功として扱わず、設計意図を検証済みの結果として扱いません。
 - **RHEL 7 / 8 / 9 / 10 の実機は NOT VERIFIED** です。Rocky Linux の結果を RHEL の検証済みとは扱いません。CentOS 7 は EOL です。
 - **Apache 以外の Web サーバーとの共存は今回の対象外** です。他アプリのコードが自発的に Nagios ファイルを公開する行為や、root による意図的なプレースホルダ削除・変更は防げません。
 - **完全無停止を保証するものではありません。** 下記の連続アクセス試験は対象 OS・操作・経路・測定条件の範囲での実測であり、その範囲を超える無停止を保証しません。`apply` / `rollback` / `uninstall` の失敗・中断時は Apache を自動で停止・再起動せず fail closed とし、明示的な rollback で復元します。
@@ -39,7 +39,7 @@ Nagiwrap 0.2.0 の正式公開版です。Apache を他のアプリのために�
 - Linux x86_64 全回帰（Rocky Linux 9.9 KVM、非 root、Rust 1.98.1、offline locked）: 721 PASS / 0 FAIL / 28 ignored / 41 result blocks。v0.1.1 の 697 / 0 / 28 / 40 からの差分は新規 24 テストと result block 1 件で、既存テストの削除・弱化はありません。
 - v0.1.1 からの実機移行（CentOS 7.9、Rocky Linux 8.10 / 9.9 / 10.3 の fresh VM）: 公式 v0.1.1 専用モード導入 → 直接モード変更拒否 → 公式 rollback → HTTP / HTTPS static・PHP・Alias アプリ追加 → 共存モード apply（台帳 schema 6 → 7）→ TLS ストア・証明書・アカウント継承 → rollback / reapply / RPM reinstall / uninstall → 元設定復元まで全 PASS。SELinux Enforcing、関連 AVC 0。
 - 連続アクセス試験（4 OS、`apply` / `rollback` / `reapply` / `uninstall` の各操作中）: HTTP static、HTTPS static、HTTP PHP、HTTPS PHP、Alias の 5 経路、合計 24,183 リクエスト、body 一致、失敗・接続失敗・タイムアウト 0。HTTPS は明示 CA ファイルによる検証とホスト名検証を必須とし、検証省略は行っていません。
-- 4 OS の RPM 再インストール: PASS（placeholder 維持、backup 維持、他アプリ 5 経路継続、旧経路拒否、CA 検証 TLS、AVC 0）。
+- 4 OS の同一バージョン RPM 再インストール: PASS（試験条件内で placeholder 維持、backup 維持、他アプリ 5 経路継続、旧経路拒否、CA 検証 TLS、AVC 0）。合成 `.rpmnew` の検出、検証済み `.rpmnew` を使う rollback も確認済み。実バージョンが上がる RPM 更新は NOT VERIFIED。
 
 ### 正式 v0.2.0 候補の確認
 

@@ -9,7 +9,7 @@
 
 ## 製品概要
 
-Nagiwrap は新しい監視製品や総合セキュリティ製品ではなく、既存の Nagios Core を安全に使い続けるためのラッパーです。Apache / PHP の脆弱性や既存 Nagios の Web 公開経路に関する問題が起きたとき、管理者が明示的に `apply` を実行することで、Apache / PHP をアンインストールせずに公開経路から外し、Nagiwrap の HTTPS 公開経路へ切り替えます。Apache を他のアプリにも使っている場合は、明示的に共存モードを選べます。
+Nagiwrap は新しい監視製品や総合セキュリティ製品ではなく、既存の Nagios Core を安全に使い続けるためのラッパーです。Apache / PHP の脆弱性や既存 Nagios の Web 公開経路に関する問題が起きたとき、管理者が明示的に `apply` を実行することで、Apache / PHP をアンインストールせずに Nagios の公開経路から外し、Nagiwrap の HTTPS 公開経路へ切り替えます。これは Apache / PHP パッケージ自体の脆弱性を修正するものではありません。Apache を他のアプリにも使っている場合は、明示的に共存モードを選べますが、共存中は Apache / PHP が他アプリのために稼働し続けるため、サーバー全体の Apache / PHP の脆弱性は「未対策」のままです。
 
 主な機能:
 
@@ -26,16 +26,16 @@ Nagiwrap は新しい監視製品や総合セキュリティ製品ではなく�
 ### Apache 共存モードの制約
 
 - 任意の Apache 設定に対応するものではありません。対応範囲は、信頼できる設定、80 / 443 の Apache、標準 `/etc/httpd/conf.d/nagios.conf`（署名済み RPM の標準内容と一致すること）、`.htaccess` 上書きなし等に限定します。未知の directive、条件・マクロ、追加の Listen、Nagios への別経路、複数 instance、reload できない Apache など、未対応・曖昧な構成は理由を付けて安全側に拒否します。
-- Nagiwrap は Apache / PHP サーバー全体を保護する製品ではありません。共存中は Apache と PHP / PHP-FPM が他アプリのために稼働し続けるため、サーバー全体の Apache / PHP の脆弱性は「未対策」として表示し、保護済みとは表示しません。Nagios 側の旧公開経路遮断・認証・CGI 隔離と分けて表示します。
+- Nagiwrap は Apache / PHP サーバー全体を保護する製品ではありません。専用モードは Apache / PHP を Nagios の公開経路から外すことによる対策で、パッケージ自体の脆弱性を修正するものではありません。共存中は Apache と PHP / PHP-FPM が他アプリのために稼働し続けるため、`status` / `scan` はサーバー全体の Apache / PHP の脆弱性を「未対策」として表示し、保護済みとは表示しません（`assess` は保護状態を含まないため、パッケージが `affected` の Apache / PHP 関連 CVE の対策軸を「判定不能」として表示します）。Nagios 側の旧公開経路遮断・認証・CGI 隔離と分けて表示します。詳細は [docs/SECURITY.md](docs/SECURITY.md) を参照してください。
 - Apache 以外の Web サーバーとの共存や、他アプリのコードが自発的に Nagios ファイルを公開する行為は今回の対象外です。root による意図的なプレースホルダ削除・変更は防げないため、`status` / `scan` で検出して通知します。
-- RPM 更新では `%config(noreplace)` によりプレースホルダを維持し、`.rpmnew` を検出して通知します。本受入環境の正規リポジトリには更新候補が無く、**実バージョンが上がる RPM 更新は NOT VERIFIED** です（4 OS での再インストール、`.rpmnew` 検出、検証済み `.rpmnew` を使う rollback は確認済み）。
+- RPM 再インストールと `.rpmnew` の扱いは、実装上の設計と実機確認済みの範囲を区別します。設計上は `%config(noreplace)` によりプレースホルダを維持し、新しい標準設定を `.rpmnew` に置き、Nagiwrap は `.rpmnew` を書き換えません。`status` / `scan` はプレースホルダの消失・変更、別経路の復活、`.rpmnew` を検出して通知します。実機で確認済みなのは、4 OS での同一バージョン RPM 再インストール、その試験条件内でのプレースホルダ維持、合成 `.rpmnew` の検出、検証済み `.rpmnew` を使う rollback です。本受入環境の正規リポジトリには更新候補が無く、**実バージョンが上がる RPM 更新は NOT VERIFIED** です。再インストールの成功をバージョン上昇更新の成功として扱いません。
 - 連続アクセス試験の測定範囲（対象 OS、操作、5 経路、条件）を超える完全無停止は保証しません。
 
 ## 対応環境
 
 - **対象 OS（x86_64）**: CentOS 7、Rocky Linux 8 / 9 / 10。RHEL 7 / 8 / 9 / 10 は実機未確認であり、Rocky Linux の結果を RHEL の検証済みとは扱いません。CentOS 7 は上流サポートが終了（EOL）しており、OS の更新は提供されません。
 - **検証状況**:
-  - v0.2.0 共存機能の事前受入（事前受入バイナリ）: Linux x86_64 全回帰 721 PASS / 0 FAIL / 28 ignored / 41 result blocks、v0.1.1 からの実機移行は CentOS 7.9 / Rocky Linux 8.10 / 9.9 / 10.3 の 4 OS で PASS、連続アクセスは 4 OS・5 経路・合計 24,183 リクエストで body 一致・失敗 0、4 OS の RPM 再インストール PASS、SELinux Enforcing・AVC 0。
+  - v0.2.0 共存機能の事前受入（事前受入バイナリ）: Linux x86_64 全回帰 721 PASS / 0 FAIL / 28 ignored / 41 result blocks、v0.1.1 からの実機移行は CentOS 7.9 / Rocky Linux 8.10 / 9.9 / 10.3 の 4 OS で PASS、連続アクセスは 4 OS・5 経路・合計 24,183 リクエストで body 一致・失敗 0、4 OS の同一バージョン RPM 再インストール PASS（試験条件内での placeholder 維持を含む）、SELinux Enforcing・AVC 0。合成 `.rpmnew` の検出と、検証済み `.rpmnew` を使う rollback も確認済み。実バージョンが上がる RPM 更新は NOT VERIFIED。
   - v0.2.0 正式候補: Linux x86_64 全回帰 721 PASS / 0 FAIL / 28 ignored / 41 result blocks（事前受入と同一件数）。CentOS 7.9 および Rocky Linux 10.3 の隔離 VM で正式バイナリによる代表的な動作確認 PASS（CentOS 7.9: 専用モードの apply / rollback / uninstall と v0.1.1 からの共存モード移行、Rocky Linux 10.3: v0.1.1 からの共存モード移行と rollback / reapply / uninstall、TLS 検証・状態台帳・元設定復元を含む）。Rocky Linux 8.10 / 9.9 は、事前受入済みコードとの製品差分がバージョン・スナップショット自己点検値・利用者向け文書のみで実行ロジックに変更がないため、事前受入の 4 OS 受入結果を再利用しています。
   - v0.1.1 の隔離 VM 受入（既存証跡）: CentOS 7.9 454 / Rocky Linux 8.10 545 / Rocky Linux 9.9 546 / Rocky Linux 10.3 546 の合計 2,091 PASS / 0 FAIL。Rocky Linux 8.10 の既存 NOTE 1 件（v0.1.0 の EL8 SSI 警告が再現せず）は保持しています。
 - **対象ホスト**: Nagios 専用ホスト（専用モード）または Apache を他のアプリにも使うホスト（明示的な共存モード）。専用モードで他用途の Apache を検出した場合や、専用ホストであることを確認できない場合は `apply` を変更前に拒否します。
@@ -85,7 +85,7 @@ nagiwrap db update --url https://...   # 署名済み DB を HTTPS で取得し�
 
 > 正式配布物は署名なしです。本番署名鍵、`KEYS/`、`SHA256SUMS.minisig`、`*.minisig`、合成試験用の鍵・署名、`TEST-KEY-WARNING.txt` は含みません。`SHA256SUMS` は暗号学的署名ではなく、偶発的な破損やファイル不整合を検出するための整合性確認です。署名済みと誤認しないでください。
 
-Apache / PHP は公開経路から外すだけでアンインストールせず、yum / dnf による RPM 更新も妨げません。Nagiwrap は自動で切り替えや rollback を行いません。`rollback` / `uninstall` は導入前に動いていた Apache の応答を確認できた場合だけ完了を記録し、Nagiwrap が変更した資産だけを戻します。RPM の更新は取り消しません。
+Apache / PHP は Nagios の公開経路から外すだけでアンインストールせず、yum / dnf によるパッケージ管理を置き換えません。Nagiwrap は自動で切り替えや rollback を行いません。`rollback` / `uninstall` は導入前に動いていた Apache の応答を確認できた場合だけ完了を記録し、Nagiwrap が変更した資産だけを戻します。RPM の更新は取り消しません。
 
 より詳しい手順は [運用・インストールマニュアル](docs/OPERATIONS.md)、セキュリティ上の注意と残存リスクは [セキュリティと既知の制約](docs/SECURITY.md)、変更点は [リリースノート](RELEASE-NOTES-0.2.0.md) を参照してください。
 
